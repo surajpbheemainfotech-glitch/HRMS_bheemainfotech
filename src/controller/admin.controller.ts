@@ -19,8 +19,8 @@ export const addStaff = async (req: Request, res: Response) => {
       return ApiResponse.error(res, "Avatar image is required.", 400);
     }
 
-    const profile_image = file.path ;
-    const profile_public_key = file.fieldname ;
+    const profile_image = file.path;
+    const profile_public_key = file.fieldname;
 
     const result = validateFields(req.body,
       [
@@ -143,5 +143,135 @@ export const removeStaff = async (req: Request, res: Response) => {
 
   } catch (error: any) {
     return ApiResponse.error(res, error.message || "Server error.", 500);
+  }
+};
+
+export const createTeam = async (req: Request, res: Response) => {
+  try {
+    const manager_id = req.user?.user_id;
+
+    if (!manager_id) {
+      return ApiResponse.error(res, "Access denied.", 400);
+    }
+
+    const body = validateFields(req.body, [
+      "team_name", "project_name", "team_lead_id", "description", "start_date", "end_date"
+    ])
+
+    if (body.error) {
+      return ApiResponse.error(res, body.error, 400)
+    }
+
+    const data = body.data
+
+    const employee = await sql`
+      SELECT employee_id, status
+      FROM employees
+      WHERE employee_id = ${data.team_lead_id}
+      AND status = 'active'
+    `;
+
+    if (employee.length === 0) {
+      return ApiResponse.error(res, "Employee not found", 404);
+    }
+
+    await sql
+      `INSERT INTO teams (
+    team_name, project_name, team_lead_id, description, start_date, end_date
+    )
+    VALUES(
+    ${data.team_name}, ${data.project_name}, ${data.team_lead_id}, ${data.description}, ${data.start_date}, ${data.end_date}
+    )
+    RETURNING team_id`;
+
+    return ApiResponse.success(res, "Team created successfully .", 200)
+
+  } catch (error) {
+    return ApiResponse.error(res, "Server error .", 500)
+  }
+}
+
+export const addTeamMembers = async (req: Request, res: Response) => {
+  try {
+    const manager_id = req.user?.user_id;
+    const { team_id } = req.params
+
+    if (!manager_id) {
+      return ApiResponse.error(res, "Access denied.", 400);
+    }
+
+    const body = validateFields(req.body, ["employee_id", "role"])
+
+    if (body.error) {
+      return ApiResponse.error(res, body.error, 400)
+    }
+
+    const data = body.data
+
+    const employee = await sql`
+      SELECT employee_id, status
+      FROM employees
+      WHERE employee_id = ${data.employee_id}
+      AND status = 'active'
+    `;
+
+    if (employee.length === 0) {
+      return ApiResponse.error(res, "Employee not found", 404);
+    }
+
+    await sql
+      `INSERT INTO team_members 
+    (team_id, employee_id, role) VALUES(
+    ${team_id}, ${data.employee_id}, ${data.role}
+    )
+     RETURNING team_member_id `;
+
+    return ApiResponse.success(res, "Team member added .", 200)
+
+  } catch (error) {
+    return ApiResponse.error(res, "Server error .", 500)
+  }
+}
+
+export const getAllEmployees = async (req: Request, res: Response) => {
+
+  const manager_id = req.user?.user_id;
+
+  if (!manager_id) {
+      return ApiResponse.error(res, "Access denied.", 400);
+    }
+
+  try {
+    const employees = await sql`
+      SELECT 
+        e.employee_id, e.first_name, e.last_name, e.email,
+        e.phone, e.job_title, e.salary, e.status, e.profile_image, e.date_of_birth, e.hire_date,
+
+        d.name AS department_name, d.description AS department_description, d.is_active AS department_status,
+
+        r.name AS role_name, r.description AS role_description, r.is_active AS role_status
+
+      FROM employees e
+
+      LEFT JOIN departments d 
+        ON e.department_id = d.department_id
+
+      LEFT JOIN users u 
+        ON e.employee_id = u.employee_id
+
+      LEFT JOIN roles r 
+        ON u.role_id = r.role_id
+
+      ORDER BY e.employee_id DESC
+    `;
+
+    return ApiResponse.success(res, "Employees fetched successfully", employees);
+
+  } catch (error: any) {
+    return ApiResponse.error(
+      res,
+      error.message || "Failed to fetch employees",
+      500
+    );
   }
 };

@@ -1,10 +1,15 @@
 import express from 'express'
-import { login } from '../controller/auth.controller.js'
-import { registerSuperAdmin } from '../test/superAdmin.js'
+import { 
+    login,
+     logout,
+      refreshToken 
+    } from '../controller/auth.controller.js'
+import { authorization } from '../middlewares/auth.middleware.js'
 
 const authRouter = express.Router()
 
 authRouter.post('/login', login)
-authRouter.post("/test", registerSuperAdmin)
+authRouter.get("/refresh", refreshToken)
+authRouter.post("/logout",authorization, logout)
 
 export default authRouter

@@ -30,3 +30,20 @@ export const getAnnouncements = async (req: Request, res: Response) => {
     return ApiResponse.error(res, "Server error", 500);
   }
 };
+
+export const getDepartments = async ( req: Request, res : Response) =>{
+
+  try {
+
+    const departments = await sql`SELECT * FROM departments `
+
+    if(departments.length === 0){
+      return ApiResponse.error(res, "Departments data not fetched .", 400)
+    }
+
+    return ApiResponse.success(res, "All departments", {data: departments}, 200)
+    
+  } catch (error) {
+     return ApiResponse.error(res, "Server error.", 500)
+  }
+}

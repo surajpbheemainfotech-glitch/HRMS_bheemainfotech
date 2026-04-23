@@ -1,7 +1,9 @@
 import sql from "../config/database.config.js";
 
 export const autoCheckIn = async (employee_id: number, ip: string) => {
-  const today = new Date().toISOString().split("T")[0];
+  const today = new Date().toLocaleDateString("en-CA", {
+    timeZone: "Asia/Kolkata",
+  });
 
   const result = await sql`
     INSERT INTO attendance (
@@ -20,9 +22,34 @@ export const autoCheckIn = async (employee_id: number, ip: string) => {
     )
     ON CONFLICT (employee_id, attendance_date)
     DO UPDATE SET
-      employee_id = EXCLUDED.employee_id
+      check_in = COALESCE(attendance.check_in, NOW()),
+      check_in_ip = EXCLUDED.check_in_ip,
+      status = 'present'
     RETURNING attendance_id
   `;
+
+  return result[0];
+};
+
+export const autoCheckOut = async (employee_id: number, ip: string) => {
+  const today = new Date().toLocaleDateString("en-CA", {
+    timeZone: "Asia/Kolkata",
+  });
+
+  const result = await sql`
+    UPDATE attendance
+    SET
+      check_out = NOW(),
+      check_out_ip = ${ip}
+    WHERE employee_id = ${employee_id}
+      AND attendance_date = ${today}
+      AND check_in IS NOT NULL
+    RETURNING attendance_id
+  `;
+
+  if (result.length === 0) {
+    throw new Error("Check-in not found for today");
+  }
 
   return result[0];
 };

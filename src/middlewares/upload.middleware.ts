@@ -1,8 +1,9 @@
 import multer from "multer";
-import { CloudinaryStorage } from "multer-storage-cloudinary";
+import CloudinaryStorage from "multer-storage-cloudinary";
 import cloudinary from "../config/cloud.config.js";
 
-const imageFilter = (req : any, file :any, cb:any) => {
+
+const imageFilter = (req: any, file: any, cb: any) => {
   const allowedTypes = ["image/jpeg", "image/png", "image/jpg", "image/webp"];
 
   if (allowedTypes.includes(file.mimetype)) {
@@ -27,11 +28,11 @@ const documentFilter = (req: any, file: any, cb: any) => {
   }
 };
 
-export const createImageUpload = (folderName : any) => {
+export const createImageUpload = (folderName: string) => {
 
   const storage = new CloudinaryStorage({
     cloudinary,
-    params: async (req : any, file: any) => {
+    params: async (req: any, file: any) => {
 
       let baseName = file.originalname
         .replace(/\.[^/.]+$/, "")
@@ -46,7 +47,7 @@ export const createImageUpload = (folderName : any) => {
       return {
         folder: folderName,
         resource_type: "image",
-        public_id: `${Date.now()}-${baseName}`, 
+        public_id: `${Date.now()}-${baseName}`,
         allowed_formats: ["jpg", "jpeg", "png", "webp"],
       };
     },
@@ -55,11 +56,11 @@ export const createImageUpload = (folderName : any) => {
   return multer({
     storage,
     fileFilter: imageFilter,
-    limits: { fileSize: 5 * 1024 * 1024 }
+    limits: { fileSize: 5 * 1024 * 1024 } // 5MB
   });
 };
 
-export const createDocumentUpload = (folderName: any) => {
+export const createDocumentUpload = (folderName: string) => {
 
   const storage = new CloudinaryStorage({
     cloudinary,
@@ -77,9 +78,9 @@ export const createDocumentUpload = (folderName: any) => {
 
       return {
         folder: folderName,
-        resource_type: "raw", // ✅ IMPORTANT
+        resource_type: "raw",
         public_id: `${Date.now()}-${baseName}`,
-        format: file.originalname.split(".").pop(), // keep original extension
+        format: file.originalname.split(".").pop(),
       };
     },
   });

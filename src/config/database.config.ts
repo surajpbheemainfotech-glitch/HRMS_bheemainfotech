@@ -1,23 +1,26 @@
 import { neon } from '@neondatabase/serverless';
-import dotenv from 'dotenv';
 
-dotenv.config();
+let _sql: ReturnType<typeof neon> | null = null;
 
-if (!process.env.DATABASE_URL) {
-  throw new Error("DATABASE_URL is not defined");
-}
-
-const sql = neon(process.env.DATABASE_URL);
-
-export const db = {
-  query: async (strings: TemplateStringsArray, ...values: any[]) => {
-    try {
-      return await sql(strings, ...values);
-    } catch (error: any) {
-      console.error("DB Error:", error.message);
-      throw error;
+const getSql = () => {
+  if (!_sql) {
+    if (!process.env.DATABASE_URL) {
+      throw new Error("DATABASE_URL is not defined");
     }
+    console.log("Initializing DB...");
+    _sql = neon(process.env.DATABASE_URL);
   }
+  return _sql;
 };
+
+type NeonQuery = (
+  strings: TemplateStringsArray,
+  ...values: any[]
+) => Promise<any>;
+
+const sql = ((strings: TemplateStringsArray, ...values: any[]) => {
+  const instance = getSql();
+  return instance(strings, ...values);
+}) as NeonQuery;
 
 export default sql;

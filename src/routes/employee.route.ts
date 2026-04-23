@@ -1,6 +1,6 @@
 import express from 'express'
 import { authorization } from '../middlewares/auth.middleware.js'
-import { checkRole } from '../middlewares/checkrole.middlware.js'
+import { checkRole } from '../middlewares/checkrole.middleware.js'
 import {
     applyLeave,
     checkLeaveStatus,

@@ -1,14 +1,55 @@
-import express from "express";
+import express, { Request, Response } from "express";
 import cookieParser from "cookie-parser";
+import cors from "cors";
 
 import authRouter from "./routes/auth.route.js";
+import adminRouter from "./routes/admin.route.js";
+import hrRouter from "./routes/hr.route.js";
+import employeeRouter from "./routes/employee.route.js";
 
-const app = express() ;
+const app = express();
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      const allowedOrigins = [
+        "http://localhost:3000", 
+        "http://10.97.184.145:3000",
+        "http://192.168.29.115:3000",
+        "http://localhost:7000" 
+      ];
+
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS"));
+      }
+    }, 
+    credentials: true,
+  })
+);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-app.use("/auth", authRouter)
+app.get("/", (req: Request, res: Response) => {
+  res.json({
+    status: "🚀 LIVE & KICKING",
+    message: "Tezjjaaa system activated ⚡",
+    vibe: "😎 chill + 💻 code + 🔥 chaos",
+    server: "running like a cheetah 🐆",
+    database: "connected 🤝",
+    mood: "don’t touch me, I’m deploying 😤🚀",
+    hrms: "ready to manage humans & their drama 💼😂",
+    bugs: "hiding in fear 👀🐛",
+    quote: "Ship fast, fix faster ⚡🔥"
+  });
+});
 
-export default app
+app.use("/api/auth", authRouter);
+app.use("/api/admin", adminRouter);
+app.use("/api/hr", hrRouter);
+app.use("/api/employee", employeeRouter);
+
+export default app;

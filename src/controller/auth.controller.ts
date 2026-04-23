@@ -8,22 +8,22 @@ import { validateFields } from "../utilis/validateFields.js";
 import ApiResponse from "../utilis/apiResponse.js";
 
 import { TokenService } from "../services/tokenService.js";
-import { autoCheckIn } from "../services/attendance.service.js";
+import { autoCheckIn, autoCheckOut } from "../services/attendance.service.js";
 
 
 export const login = async (req: Request, res: Response) => {
-    try {
-        const { email, password } = req.body;
+  try {
+    const { email, password } = req.body;
 
-        const data = validateFields(req.body, ["email", "password"]);
-        if (data.error) {
-            return ApiResponse.error(res, data.error, 400);
-        }
+    const data = validateFields(req.body, ["email", "password"]);
+    if (data.error) {
+      return ApiResponse.error(res, data.error, 400);
+    }
 
-        const userData = await sql`
+    const userData = await sql`
           SELECT 
            e.employee_id, e.first_name, e.last_name,
-           u.user_id, u.password_hash,
+           u.user_id, u.password_hash, u.is_attendance_required,
            r.name as role
           FROM employees e
           JOIN users u ON e.employee_id = u.employee_id
@@ -33,41 +33,41 @@ export const login = async (req: Request, res: Response) => {
           AND e.status = 'active'
          `;
 
-        if (userData.length === 0) {
-            return ApiResponse.error(res, "Unauthorized", 401);
-        }
+    if (userData.length === 0) {
+      return ApiResponse.error(res, "Unauthorized", 401);
+    }
 
-        const user = userData[0];
+    const user = userData[0];
 
-        const isMatch = await bcrypt.compare(password, user.password_hash);
+    const isMatch = await bcrypt.compare(password, user.password_hash);
 
-        if (!isMatch) {
-            return ApiResponse.error(res, "Invalid password", 401);
-        }
+    if (!isMatch) {
+      return ApiResponse.error(res, "Invalid password", 401);
+    }
 
-        let payload = {
-            user_id: user.user_id,
-            employee_id: user.employee_id,
-            role: user.role
-        };
+    let payload = {
+      user_id: user.user_id,
+      employee_id: user.employee_id,
+      role: user.role
+    };
 
-        if (user.is_attendance_required) {
-            const ip =
-                req.headers["x-forwarded-for"]?.toString().split(",")[0] ||
-                req.socket.remoteAddress ||
-                "unknown";
+    if (user.is_attendance_required) {
+      const ip =
+        req.headers["x-forwarded-for"]?.toString().split(",")[0] ||
+        req.socket.remoteAddress ||
+        "unknown";
 
-            await autoCheckIn(user.employee_id, ip);
-        }
+      await autoCheckIn(user.employee_id, ip);
+    }
 
 
-        const accessToken = TokenService.generateAccessToken(payload);
+    const accessToken = TokenService.generateAccessToken(payload);
 
-        const refreshToken = TokenService.generateRefreshToken({
-            user_id: user.user_id
-        });
+    const refreshToken = TokenService.generateRefreshToken({
+      user_id: user.user_id
+    });
 
-        await sql`
+    await sql`
         INSERT INTO refresh_tokens (
         user_id, refresh_token,  expires_at
         )
@@ -76,41 +76,44 @@ export const login = async (req: Request, res: Response) => {
        )
       `;
 
-        res.cookie("accessToken", accessToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "strict",
-            maxAge: 15 * 60 * 1000,
-        });
+    res.cookie("accessToken", accessToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 15 * 60 * 1000,
+    });
 
-        res.cookie("refreshToken", refreshToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "strict",
-            maxAge: 24 * 60 * 60 * 1000,
-        });
+    res.cookie("refreshToken", refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 24 * 60 * 60 * 1000,
+    });
 
-        return ApiResponse.success(res, "Login successful", {
-            user: {
-                 user_id : user.user_id,
-                first_name: user.first_name,
-                last_name: user.last_name,
-                role: user.role
-            }
-        });
+    return ApiResponse.success(res, "Login successful", {
+      user: {
+        user_id: user.user_id,
+        first_name: user.first_name,
+        last_name: user.last_name,
+        role: user.role
+      }
+    });
 
-    } catch (err: any) {
-        return ApiResponse.error(res, err.message, 500);
-    }
+  } catch (err: any) {
+    console.log(err)
+    return ApiResponse.error(res, err.message, 500);
+  }
 };
 
-export const refreshToken  = async ( req : Request, res : Response) =>{
-    try {
+export const refreshToken = async (req: Request, res: Response) => {
+  try {
 
-        const refreshToken = req.cookies?.refreshToken;
+    const refreshToken = req.cookies?.refreshToken;
 
     if (!refreshToken) {
-      return ApiResponse.error(res, "No refresh token", 401)
+      return ApiResponse.error(res, "No refresh token", 401);
     }
 
     const tokenData = await sql`
@@ -119,50 +122,113 @@ export const refreshToken  = async ( req : Request, res : Response) =>{
     `;
 
     if (tokenData.length === 0) {
-      return ApiResponse.error(res , "Invalid refresh token", 403)
+      return ApiResponse.error(res, "Invalid refresh token", 403);
     }
 
-     const decoded: any = jwt.verify(
+    const decoded: any = jwt.verify(
       refreshToken,
       process.env.JWT_REFRESH_SECRET as string
     );
+
+    const userData = await sql`
+    SELECT 
+     e.employee_id, e.first_name, e.last_name, e.email,
+     u.user_id,
+     r.name AS role
+    FROM employees e
+    JOIN users u ON e.employee_id = u.employee_id
+    JOIN roles r ON u.role_id = r.role_id
+    WHERE u.user_id = ${decoded.user_id}
+    AND u.is_active = TRUE
+    AND e.status = 'active'
+    `;
+
+    const user = userData[0]
 
     const newAccessToken = jwt.sign(
       {
         user_id: decoded.user_id,
         role: decoded.role,
-        employee_id: decoded.employee_id
+        employee_id: decoded.employee_id,
       },
       process.env.JWT_SECRET as string,
       { expiresIn: "15m" }
     );
 
-     res.cookie("accessToken", newAccessToken, {
+    res.cookie("accessToken", newAccessToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
+      sameSite: "lax",
+      path: "/",
       maxAge: 15 * 60 * 1000,
     });
 
-    return ApiResponse.success(res, "Token refreshed" , 200)
-        
-    } catch (error:any) {
-        return ApiResponse.error(res, "Invalid refresh token" , 403 )
-    }
-}
+    return ApiResponse.success(res, "Token refreshed", {
+      accessToken: newAccessToken,
+      user: {
+        id: user.user_id,
+        name: `${user.first_name} ${user.last_name}`,
+        email: user.email,
+        role: user.role
+      }
+    });
+
+  } catch (error: any) {
+    return ApiResponse.error(res, "Invalid refresh token", 403);
+  }
+};
 
 export const logout = async (req: any, res: any) => {
-  const refreshToken = req.cookies?.refreshToken;
+  try {
+    const refreshToken = req.cookies?.refreshToken;
+    const email = req.user?.email;
 
-  if (refreshToken) {
-    await sql`
-      DELETE FROM refresh_tokens
-      WHERE refresh_token = ${refreshToken}
-    `;
+    const userData = await sql`
+          SELECT 
+           e.employee_id, e.first_name, e.last_name,
+           u.user_id, u.is_attendance_required
+          FROM employees e
+          JOIN users u ON e.employee_id = u.employee_id
+          WHERE e.email = ${email}
+          AND u.is_active = TRUE
+          AND e.status = 'active'
+         `;
+
+    if (userData.length === 0) {
+      return ApiResponse.error(res, "Unauthorized", 401);
+    }
+
+    const user = userData[0];
+
+
+    if (user?.is_attendance_required) {
+      const ip =
+        req.headers["x-forwarded-for"]?.toString().split(",")[0] ||
+        req.socket.remoteAddress ||
+        "unknown";
+
+      try {
+        await autoCheckOut(user.employee_id, ip);
+      } catch (err) {
+        console.log("Auto checkout failed:", (err as any)?.message);
+      }
+    }
+
+    if (refreshToken) {
+      await sql`
+        DELETE FROM refresh_tokens
+        WHERE refresh_token = ${refreshToken}
+      `;
+    }
+
+    res.clearCookie("accessToken");
+    res.clearCookie("refreshToken");
+
+    return res.json({ message: "Logged out successfully" });
+
+  } catch (error: any) {
+    return res.status(500).json({
+      message: error.message || "Logout failed",
+    });
   }
-
-  res.clearCookie("accessToken");
-  res.clearCookie("refreshToken");
-
-  return res.json({ message: "Logged out" });
 };
