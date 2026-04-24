@@ -4,21 +4,19 @@ import {
     addTeamMembers,
     createTeam,
     getAllEmployees,
+    getEmployeeDailyTask,
     removeStaff
 } from '../controller/admin.controller.js'
 import { authorization } from '../middlewares/auth.middleware.js'
-import { createImageUpload } from '../middlewares/upload.middleware.js'
 import { checkRole } from '../middlewares/checkrole.middleware.js'
 import { getDepartments } from '../controller/public.controller.js'
 
 
 const adminRouter = express.Router()
-const uploadProfile = createImageUpload("Profile_images")
 
 adminRouter.post(
     "/add_staff",
     authorization, checkRole("admin"),
-    uploadProfile.single("profile_image"),
     addStaff
 )
 
@@ -42,6 +40,12 @@ adminRouter.get(
     "/employees",
     authorization, checkRole("admin"),
     getAllEmployees
+)
+
+adminRouter.get(
+    "/tasks",
+    authorization, checkRole("admin"),
+    getEmployeeDailyTask
 )
 
 adminRouter.delete(

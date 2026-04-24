@@ -5,6 +5,8 @@ import {
     applyLeave,
     checkLeaveStatus,
     createDailyTask,
+    createRequest,
+    getAttendance,
     getLeaveSummary
 } from '../controller/employee.controller.js'
 
@@ -23,6 +25,12 @@ employeeRouter.post(
     createDailyTask
 )
 
+employeeRouter.post(
+    "/should_be",
+    authorization, checkRole("employee"),
+    createRequest
+)
+
 employeeRouter.get(
     "/leave_status",
     authorization, checkRole("employee"),
@@ -33,6 +41,12 @@ employeeRouter.get(
     "/leave_summary",
     authorization, checkRole("employee"),
     getLeaveSummary
+)
+
+employeeRouter.get(
+    "/attendance", 
+    authorization, checkRole("employee"),
+    getAttendance
 )
 
 export default employeeRouter

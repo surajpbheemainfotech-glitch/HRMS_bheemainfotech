@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import ApiResponse from "../utilis/apiResponse.js";
 import { validateFields } from "../utilis/validateFields.js";
 import sql from "../config/database.config.js";
+import { buildDateFilter } from "../services/commonFilter.service.js";
 
 export const applyLeave = async (req: Request, res: Response) => {
   try {
@@ -128,25 +129,40 @@ export const getLeaveSummary = async (req: Request, res: Response) => {
 
     const employee_id = employeeData[0].employee_id;
 
-    const summary = await sql`
-      SELECT 
-       lt.leave_type_id, lt.name as leave_type,
-       COALESCE(lb.remaining_days, 0) as remaining_days,
-       COALESCE(SUM(l.total_days), 0) as taken_days
-      FROM leave_types lt
-      LEFT JOIN leave_balances lb 
-       ON lt.leave_type_id = lb.leave_type_id 
-       AND lb.employee_id = ${employee_id}
-      LEFT JOIN leaves l 
-       ON l.leave_type_id = lt.leave_type_id 
-       AND l.employee_id = ${employee_id}
-       AND l.status = 'approved'
-      GROUP BY lt.leave_type_id, lt.name, lb.remaining_days
-     `;
+   const summary = await sql`
+  SELECT 
+    lt.leave_type_id,
+    lt.name as leave_type,
+
+    COALESCE(
+      lb.remaining_days,
+      lt.max_days_per_year - COALESCE(l.taken_days, 0)
+    ) as remaining_days,
+
+    COALESCE(l.taken_days, 0) as taken_days
+
+  FROM leave_types lt
+
+  LEFT JOIN (
+    SELECT leave_type_id, remaining_days
+    FROM leave_balances
+    WHERE employee_id = ${employee_id}
+  ) lb 
+    ON lt.leave_type_id = lb.leave_type_id
+
+  LEFT JOIN (
+    SELECT leave_type_id, SUM(total_days) as taken_days
+    FROM leaves
+    WHERE employee_id = ${employee_id}
+      AND status = 'approved'
+    GROUP BY leave_type_id
+  ) l 
+    ON lt.leave_type_id = l.leave_type_id
+`;  
 
     return ApiResponse.success(res, "Leave summary fetched", {
       data: summary
-    });
+    }, 200);
 
   } catch (error) {
     console.error(error);
@@ -190,7 +206,7 @@ export const createRequest = async (req: Request, res: Response) => {
 
     return ApiResponse.success(res, "Request submitted", {
       request: request[0]
-    });
+    }, 200);
 
   } catch (error) {
     return ApiResponse.error(res, "Server error", 500);
@@ -237,7 +253,40 @@ export const createDailyTask = async (req: Request, res: Response) => {
 
     return ApiResponse.success(res, "Daily task added", {
       task: task[0]
-    });
+    }, 200);
+
+  } catch (error) {
+    console.error(error);
+    return ApiResponse.error(res, "Server error", 500);
+  }
+};
+
+export const getAttendance = async (req: Request, res: Response) => {
+  const user_id = req.user?.user_id;
+
+  if (!user_id) {
+    return ApiResponse.error(res, "Unauthorized", 401);
+  }
+
+  try {
+
+    const body = validateFields(req.query, ["filter", "start", "end"])
+
+    const condition = buildDateFilter(body.data?.filter, body.data?.start, body.data?.end, "check_in");
+
+    const attendance = await sql`
+      SELECT 
+       u.employee_id,
+       a.attendance_date, a.check_in, a.check_out, a.total_hours, a.status
+      FROM users u
+      JOIN attendance a ON u.employee_id = a.employee_id
+      WHERE 1=1
+      AND u.user_id = ${user_id}
+      ${condition}
+      ORDER BY a.check_in DESC
+    `;
+
+    return ApiResponse.success(res, "Attendance fetched", attendance);
 
   } catch (error) {
     console.error(error);

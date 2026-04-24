@@ -6,17 +6,16 @@ export const checkRole = (roleName: string) => {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
       const userId = req.user?.user_id;
-
       if (!userId) {
         return ApiResponse.error(res, "Unauthorized", 401);
       }
 
       const result = await sql`
-        SELECT u.employee_id
-        FROM users u
-        JOIN roles r ON u.role_id = r.role_id
-        WHERE u.employee_id = ${userId}
-        AND LOWER(r.name) = ${roleName.toLowerCase()}
+       SELECT u.employee_id
+       FROM users u
+       JOIN roles r ON u.role_id = r.role_id
+       WHERE u.user_id = ${userId}
+       AND LOWER(r.name) = ${roleName.toLowerCase()}
       `;
 
       if (result.length === 0) {

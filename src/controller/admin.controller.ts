@@ -4,28 +4,21 @@ import ApiResponse from "../utilis/apiResponse.js";
 import sql from "../config/database.config.js";
 import bcrypt from "bcryptjs";
 import { createAuditLog } from "../utilis/audit.logs.js";
+import { buildDateFilter } from "../services/commonFilter.service.js";
 
 
 export const addStaff = async (req: Request, res: Response) => {
   try {
     const manager_id = req.user?.user_id;
-    const file = req.file;
 
     if (!manager_id) {
       return ApiResponse.error(res, "Access denied.", 400);
     }
 
-    if (!file) {
-      return ApiResponse.error(res, "Avatar image is required.", 400);
-    }
-
-    const profile_image = file.path;
-    const profile_public_key = file.fieldname;
-
     const result = validateFields(req.body,
       [
         "first_name", "last_name", "email", "phone", "password", "hire_date",
-        "job_title", "department_id", "salary", "date_of_birth"
+        "job_title", "department_id", "salary", "date_of_birth", "profile_image", "profile_public_key"
       ]);
 
     if (result.error) {
@@ -51,7 +44,8 @@ export const addStaff = async (req: Request, res: Response) => {
       )
       VALUES (
         ${data.first_name}, ${data.last_name}, ${data.email}, ${data.phone}, ${data.hire_date},
-        ${data.job_title}, ${data.department_id}, ${data.salary}, ${manager_id}, ${profile_image}, ${profile_public_key}, ${data.date_of_birth}
+        ${data.job_title}, ${data.department_id}, ${data.salary}, ${manager_id}, ${data.profile_image}, 
+        ${data.profile_public_key}, ${data.date_of_birth}
       )
       RETURNING employee_id
     `;
@@ -175,7 +169,7 @@ export const createTeam = async (req: Request, res: Response) => {
       return ApiResponse.error(res, "Employee not found", 404);
     }
 
-    await sql
+   const team =  await sql
       `INSERT INTO teams (
     team_name, project_name, team_lead_id, description, start_date, end_date
     )
@@ -184,7 +178,7 @@ export const createTeam = async (req: Request, res: Response) => {
     )
     RETURNING team_id`;
 
-    return ApiResponse.success(res, "Team created successfully .", 200)
+    return ApiResponse.success(res, "Team created successfully .", team[0], 200)
 
   } catch (error) {
     return ApiResponse.error(res, "Server error .", 500)
@@ -243,27 +237,27 @@ export const getAllEmployees = async (req: Request, res: Response) => {
 
   try {
     const employees = await sql`
-      SELECT 
+       SELECT 
         e.employee_id, e.first_name, e.last_name, e.email,
         e.phone, e.job_title, e.salary, e.status, e.profile_image, e.date_of_birth, e.hire_date,
 
         d.name AS department_name, d.description AS department_description, d.is_active AS department_status,
-
         r.name AS role_name, r.description AS role_description, r.is_active AS role_status
 
       FROM employees e
 
       LEFT JOIN departments d 
-        ON e.department_id = d.department_id
+       ON e.department_id = d.department_id
 
       LEFT JOIN users u 
-        ON e.employee_id = u.employee_id
+       ON e.employee_id = u.employee_id
 
       LEFT JOIN roles r 
-        ON u.role_id = r.role_id
+       ON u.role_id = r.role_id
 
+      WHERE r.name NOT IN ('admin', 'super_admin')
       ORDER BY e.employee_id DESC
-    `;
+      `;
 
     return ApiResponse.success(res, "Employees fetched successfully", employees);
 
@@ -275,3 +269,66 @@ export const getAllEmployees = async (req: Request, res: Response) => {
     );
   }
 };
+
+export const getEmployeeDailyTask = async (req: Request, res: Response) => {
+  const manager_id = req.user?.user_id;
+
+  if (!manager_id) {
+    return ApiResponse.error(res, "Access denied.", 400);
+  }
+
+  try {
+
+    const body = validateFields(req.query, ["filter", "from", "to"])
+    const condition = buildDateFilter(body.data?.filter || "today", body.data?.from, body.data?.to, "task_date");
+
+    const tasks = await sql`
+      SELECT 
+        et.task_id, et.employee_id, et.project_name,
+        et.task_title, et.description, et.task_date,
+        e.first_name, e.last_name
+      FROM employee_tasks et
+      JOIN employees e 
+        ON et.employee_id = e.employee_id
+      WHERE 1=1
+      ${condition}
+      ORDER BY et.task_date DESC
+    `;
+
+    return ApiResponse.success(res, "Tasks fetched successfully", tasks, 200);
+
+  } catch (error: any) {
+    console.error("getEmployeeDailyTask error:", error);
+    return ApiResponse.error(res, "Failed to fetch tasks", 500);
+  }
+};
+
+export const addPolicy = async (req:Request, res : Response) => {
+
+  const manager_id = req.user?.user_id;
+
+  if (!manager_id) {
+    return ApiResponse.error(res, "Access denied.", 400);
+  }
+
+  const body = validateFields(req.body, ["policy_key", "policy_value", "description"])
+
+  if(body.error){
+    return ApiResponse.error(res, body.error, 400)
+  }
+
+  try {
+
+    const data = body.data
+
+   const policy =  await sql`
+    INSERT INTO policies (policy_key, policy_value, description) VALUES (${data.policy_key}, ${data.policy_value}, ${data.description})
+    RETURNING policy_id` ;
+
+   return ApiResponse.success(res, "Policy publised successfully .",policy[0], 200 )
+    
+  } catch (error) {
+    return ApiResponse.error(res, "Server error .", 500)
+  }
+
+}
