@@ -86,6 +86,12 @@ export const addEmployee = async (req: Request, res: Response) => {
       )
     `;
 
+     await sql`
+     INSERT INTO leave_balances (employee_id, leave_type_id, remaining_days)
+     SELECT ${employeeId}, leave_type_id, max_days_per_year
+     FROM leave_types
+     `;
+
     return ApiResponse.success(res, "Staff added successfully", {
       employee_id: employeeId
     });
@@ -117,9 +123,9 @@ export const updateRequestStatus = async (req: Request, res: Response) => {
     const userId = req.user?.user_id;
     const { request_id } = req.params;
 
-    const body = validateFields(req.body, ["status","response"])
+    const body = validateFields(req.body, ["status", "response"])
 
-    if(body.error){
+    if (body.error) {
       return ApiResponse.error(res, body.error, 400)
     }
 
@@ -288,6 +294,7 @@ export const updateLeaveStatus = async (req: Request, res: Response) => {
       UPDATE leaves
       SET 
         status = ${status},
+        approved_by = ${userId},
         approved_at = CURRENT_TIMESTAMP
       WHERE leave_id = ${leave_id}
       RETURNING *

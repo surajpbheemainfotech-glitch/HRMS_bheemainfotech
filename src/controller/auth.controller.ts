@@ -22,7 +22,7 @@ export const login = async (req: Request, res: Response) => {
 
     const userData = await sql`
           SELECT 
-           e.employee_id, e.first_name, e.last_name,
+           e.employee_id, e.first_name, e.last_name,e.profile_image,
            u.user_id, u.password_hash, u.is_attendance_required,
            r.name as role
           FROM employees e
@@ -50,14 +50,15 @@ export const login = async (req: Request, res: Response) => {
       employee_id: user.employee_id,
       role: user.role
     };
-
+ 
+     let login_time;
     if (user.is_attendance_required) {
       const ip =
         req.headers["x-forwarded-for"]?.toString().split(",")[0] ||
         req.socket.remoteAddress ||
         "unknown";
 
-      await autoCheckIn(user.employee_id, ip);
+    login_time=  await autoCheckIn(user.employee_id, ip);
     }
 
 
@@ -72,7 +73,7 @@ export const login = async (req: Request, res: Response) => {
         user_id, refresh_token,  expires_at
         )
        VALUES (
-        ${user.user_id}, ${refreshToken}, (DATE_TRUNC('day', NOW()) + INTERVAL '1 day')
+        ${user.user_id}, ${refreshToken}, (DATE_TRUNC('day', NOW() AT TIME ZONE 'Asia/Kolkata') + INTERVAL '1 day')
        )
       `;
 
@@ -95,9 +96,11 @@ export const login = async (req: Request, res: Response) => {
     return ApiResponse.success(res, "Login successful", {
       user: {
         user_id: user.user_id,
+        profile_image: user.profile_image,
         first_name: user.first_name,
         last_name: user.last_name,
-        role: user.role
+        role: user.role,
+        login_time: login_time
       }
     });
 
@@ -181,7 +184,8 @@ export const refreshToken = async (req: Request, res: Response) => {
 export const logout = async (req: any, res: any) => {
   try {
     const refreshToken = req.cookies?.refreshToken;
-    const email = req.user?.email;
+    const user_id = req.user?.user_id;
+
 
     const userData = await sql`
           SELECT 
@@ -189,7 +193,7 @@ export const logout = async (req: any, res: any) => {
            u.user_id, u.is_attendance_required
           FROM employees e
           JOIN users u ON e.employee_id = u.employee_id
-          WHERE e.email = ${email}
+          WHERE u.user_id = ${user_id}
           AND u.is_active = TRUE
           AND e.status = 'active'
          `;

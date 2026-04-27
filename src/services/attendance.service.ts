@@ -16,7 +16,7 @@ export const autoCheckIn = async (employee_id: number, ip: string) => {
     VALUES (
       ${employee_id},
       ${today},
-      NOW(),
+      NOW() AT TIME ZONE 'Asia/Kolkata',
       ${ip},
       'present'
     )
@@ -25,10 +25,10 @@ export const autoCheckIn = async (employee_id: number, ip: string) => {
       check_in = COALESCE(attendance.check_in, NOW()),
       check_in_ip = EXCLUDED.check_in_ip,
       status = 'present'
-    RETURNING attendance_id
+    RETURNING check_in
   `;
 
-  return result[0];
+  return result[0].check_in;
 };
 
 export const autoCheckOut = async (employee_id: number, ip: string) => {
@@ -39,7 +39,7 @@ export const autoCheckOut = async (employee_id: number, ip: string) => {
   const result = await sql`
     UPDATE attendance
     SET
-      check_out = NOW(),
+      check_out = NOW() AT TIME ZONE 'Asia/Kolkata',
       check_out_ip = ${ip}
     WHERE employee_id = ${employee_id}
       AND attendance_date = ${today}
