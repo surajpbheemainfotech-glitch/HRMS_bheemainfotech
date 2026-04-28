@@ -7,40 +7,37 @@ export const buildDateFilter = (
   column: "check_in" | "task_date" = "check_in"
 ) => {
 
-  if (column === "check_in") {
-    if (filter === "today") {
-      return sql`AND DATE(a.check_in) = CURRENT_DATE`;
-    }
-    if (filter === "week") {
-      return sql`AND a.check_in >= CURRENT_DATE - INTERVAL '7 days'`;
-    }
-    if (filter === "month") {
-      return sql`AND a.check_in >= CURRENT_DATE - INTERVAL '1 month'`;
-    }
-    if (filter === "year") {
-      return sql`AND a.check_in >= CURRENT_DATE - INTERVAL '1 year'`;
-    }
-    if (filter === "range" && from && to) {
-      return sql`AND DATE(a.check_in) BETWEEN ${from} AND ${to}`;
-    }
+  const col = column === "check_in" ? sql`a.check_in` : sql`et.task_date`;
+
+  // TODAY
+  if (filter === "today") {
+    return sql`AND DATE(${col}) = CURRENT_DATE`;
   }
 
-  if (column === "task_date") {
-    if (filter === "today") {
-      return sql`AND DATE(et.task_date) = CURRENT_DATE`;
-    }
-    if (filter === "week") {
-      return sql`AND et.task_date >= CURRENT_DATE - INTERVAL '7 days'`;
-    }
-    if (filter === "month") {
-      return sql`AND et.task_date >= CURRENT_DATE - INTERVAL '1 month'`;
-    }
-    if (filter === "year") {
-      return sql`AND et.task_date >= CURRENT_DATE - INTERVAL '1 year'`;
-    }
-    if (filter === "range" && from && to) {
-      return sql`AND et.task_date BETWEEN ${from} AND ${to}`;
-    }
+  // WEEK (last 7 days)
+  if (filter === "week") {
+    return sql`AND ${col} >= CURRENT_DATE - INTERVAL '7 days'`;
+  }
+
+  // CURRENT MONTH (FIXED)
+  if (filter === "month") {
+    return sql`
+      AND DATE_TRUNC('month', ${col}) = DATE_TRUNC('month', CURRENT_DATE)
+    `;
+  }
+
+  // CURRENT YEAR
+  if (filter === "year") {
+    return sql`
+      AND DATE_TRUNC('year', ${col}) = DATE_TRUNC('year', CURRENT_DATE)
+    `;
+  }
+
+  // 🔥 RANGE (FIXED + SAFE)
+  if (filter === "range" && from && to) {
+    return sql`
+      AND DATE(${col}) BETWEEN ${from} AND ${to}
+    `;
   }
 
   return sql``;

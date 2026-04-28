@@ -227,49 +227,6 @@ export const addTeamMembers = async (req: Request, res: Response) => {
   }
 }
 
-export const getAllEmployees = async (req: Request, res: Response) => {
-
-  const manager_id = req.user?.user_id;
-
-  if (!manager_id) {
-      return ApiResponse.error(res, "Access denied.", 400);
-    }
-
-  try {
-    const employees = await sql`
-       SELECT 
-        e.employee_id, e.first_name, e.last_name, e.email,
-        e.phone, e.job_title, e.salary, e.status, e.profile_image, e.date_of_birth, e.hire_date,
-
-        d.name AS department_name, d.description AS department_description, d.is_active AS department_status,
-        r.name AS role_name, r.description AS role_description, r.is_active AS role_status
-
-      FROM employees e
-
-      LEFT JOIN departments d 
-       ON e.department_id = d.department_id
-
-      LEFT JOIN users u 
-       ON e.employee_id = u.employee_id
-
-      LEFT JOIN roles r 
-       ON u.role_id = r.role_id
-
-      WHERE r.name NOT IN ('admin', 'super_admin')
-      ORDER BY e.employee_id DESC
-      `;
-
-    return ApiResponse.success(res, "Employees fetched successfully", employees);
-
-  } catch (error: any) {
-    return ApiResponse.error(
-      res,
-      error.message || "Failed to fetch employees",
-      500
-    );
-  }
-};
-
 export const getEmployeeDailyTask = async (req: Request, res: Response) => {
   const manager_id = req.user?.user_id;
 

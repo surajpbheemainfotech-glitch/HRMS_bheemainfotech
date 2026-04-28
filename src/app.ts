@@ -6,6 +6,7 @@ import authRouter from "./routes/auth.route.js";
 import adminRouter from "./routes/admin.route.js";
 import hrRouter from "./routes/hr.route.js";
 import employeeRouter from "./routes/employee.route.js";
+import sharedRouter from "./routes/shared.route.js";
 
 const app = express();
 
@@ -51,5 +52,6 @@ app.use("/api/auth", authRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/hr", hrRouter);
 app.use("/api/employee", employeeRouter);
+app.use("/api/core", sharedRouter)
 
 export default app;

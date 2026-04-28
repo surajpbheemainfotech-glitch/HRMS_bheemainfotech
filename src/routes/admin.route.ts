@@ -3,55 +3,25 @@ import {
     addStaff,
     addTeamMembers,
     createTeam,
-    getAllEmployees,
     getEmployeeDailyTask,
     removeStaff
 } from '../controller/admin.controller.js'
 import { authorization } from '../middlewares/auth.middleware.js'
 import { checkRole } from '../middlewares/checkrole.middleware.js'
-import { getDepartments } from '../controller/public.controller.js'
 
 
 const adminRouter = express.Router()
 
-adminRouter.post(
-    "/add_staff",
-    authorization, checkRole("admin"),
-    addStaff
-)
+adminRouter.use(authorization, checkRole(["admin"]));
 
-adminRouter.post(
-    "/create_team",
-    authorization, checkRole("admin"),
-    createTeam
-)
+adminRouter.post("/add_staff", addStaff);
+adminRouter.post("/create_team", createTeam);
+adminRouter.post("/add_team_member/:team_id", addTeamMembers);
 
-adminRouter.post(
-    "/add_team_member/:team_id",
-    authorization, checkRole("admin"),
-    addTeamMembers
-)
+adminRouter.get("/tasks", getEmployeeDailyTask);
 
-adminRouter.get(
-    "/departments", getDepartments
-)
+adminRouter.delete("/remove_staff/:employee_id", removeStaff);
 
-adminRouter.get(
-    "/employees",
-    authorization, checkRole("admin"),
-    getAllEmployees
-)
 
-adminRouter.get(
-    "/tasks",
-    authorization, checkRole("admin"),
-    getEmployeeDailyTask
-)
-
-adminRouter.delete(
-    "/remove_staff/:employee_id",
-    authorization, checkRole("admin"),
-    removeStaff
-)
 
 export default adminRouter

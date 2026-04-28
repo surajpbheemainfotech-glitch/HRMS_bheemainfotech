@@ -10,24 +10,16 @@ import bcrypt from "bcryptjs";
 
 export const addEmployee = async (req: Request, res: Response) => {
   try {
-    const manager_id = req.user?.user_id;
-    const file = req.file;
+    const Access_id = req.user?.user_id;
 
-    if (!manager_id) {
+    if (!Access_id) {
       return ApiResponse.error(res, "Access denied.", 400);
     }
-
-    if (!file) {
-      return ApiResponse.error(res, "Avatar image is required.", 400);
-    }
-
-    const profile_image = file.path;
-    const profile_public_key = file.fieldname;
 
     const result = validateFields(req.body,
       [
         "first_name", "last_name", "email", "phone", "password", "hire_date",
-        "job_title", "department_id", "salary", "date_of_birth"
+        "job_title", "department_id", "salary", "date_of_birth", "profile_image", "profile_public_key"
       ]);
 
     if (result.error) {
@@ -53,8 +45,8 @@ export const addEmployee = async (req: Request, res: Response) => {
       )
       VALUES (
         ${data.first_name}, ${data.last_name}, ${data.email}, ${data.phone}, ${data.hire_date},
-        ${data.job_title}, ${data.department_id}, ${data.salary}, ${manager_id}, ${profile_image},
-         ${profile_public_key}, ${data.date_of_birth}
+        ${data.job_title}, ${data.department_id}, ${data.salary}, ${Access_id}, ${data.profile_image},
+         ${data.profile_public_key}, ${data.date_of_birth}
       )
       RETURNING employee_id
     `;
@@ -98,6 +90,8 @@ export const addEmployee = async (req: Request, res: Response) => {
 
 
   } catch (err: any) {
+    console.error("ERROR:", err);
+console.error("STACK:", err.stack);
     return ApiResponse.error(res, err.message || "Server error.", 500);
   }
 }

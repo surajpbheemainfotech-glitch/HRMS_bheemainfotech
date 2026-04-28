@@ -12,41 +12,15 @@ import {
 
 
 const employeeRouter = express.Router()
+employeeRouter.use(authorization, checkRole(["employee"]));
 
-employeeRouter.post(
-    "/apply_leave",
-    authorization, checkRole("employee"),
-    applyLeave
-)
 
-employeeRouter.post(
-    "/daily_task",
-    authorization, checkRole("employee"),
-    createDailyTask
-)
+employeeRouter.post("/apply_leave",applyLeave)
+employeeRouter.post("/daily_task",createDailyTask)
+employeeRouter.post("/should_be", createRequest)
 
-employeeRouter.post(
-    "/should_be",
-    authorization, checkRole("employee"),
-    createRequest
-)
-
-employeeRouter.get(
-    "/leave_status",
-    authorization, checkRole("employee"),
-    checkLeaveStatus
-)
-
-employeeRouter.get(
-    "/leave_summary",
-    authorization, checkRole("employee"),
-    getLeaveSummary
-)
-
-employeeRouter.get(
-    "/attendance", 
-    authorization, checkRole("employee"),
-    getAttendance
-)
+employeeRouter.get("/leave_status",checkLeaveStatus)
+employeeRouter.get("/leave_summary",getLeaveSummary)
+employeeRouter.get( "/attendance",getAttendance)
 
 export default employeeRouter
