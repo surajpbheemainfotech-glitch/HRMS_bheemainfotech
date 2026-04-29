@@ -220,7 +220,7 @@ export const createDailyTask = async (req: Request, res: Response) => {
     if (!user_id) {
       return ApiResponse.error(res, "Unauthorized", 401);
     }
- console.log(req.body)
+
     const body = validateFields(res, ["project_name","task_title","description","assigned_by"])
 
     if (body.error) {

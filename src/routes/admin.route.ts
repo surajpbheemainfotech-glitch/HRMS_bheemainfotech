@@ -1,5 +1,6 @@
 import express from 'express'
 import {
+    addPolicy,
     addStaff,
     addTeamMembers,
     createTeam,
@@ -17,6 +18,7 @@ adminRouter.use(authorization, checkRole(["admin"]));
 adminRouter.post("/add_staff", addStaff);
 adminRouter.post("/create_team", createTeam);
 adminRouter.post("/add_team_member/:team_id", addTeamMembers);
+adminRouter.post("/add_policy", addPolicy)
 
 adminRouter.get("/tasks", getEmployeeDailyTask);
 

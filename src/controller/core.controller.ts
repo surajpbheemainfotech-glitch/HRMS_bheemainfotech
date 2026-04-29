@@ -202,7 +202,6 @@ export const getAllEmployeesAttendance = async (req: Request, res: Response) => 
   try {
     const { employee_id, filter, from, to } = req.query;
 
-    // 🔐 Role check
     const userData = await sql`
       SELECT r.name AS role
       FROM users u
@@ -217,14 +216,12 @@ export const getAllEmployeesAttendance = async (req: Request, res: Response) => 
       return ApiResponse.error(res, "Unauthorized", 403);
     }
 
-    // 🧠 Base filter
     let baseFilter = sql`WHERE 1=1`;
 
     if (employee_id) {
       baseFilter = sql`${baseFilter} AND a.employee_id = ${employee_id}`;
     }
 
-    // 📅 Date filter
     const dateFilter = buildDateFilter(
       filter as string,
       from as string,
@@ -232,22 +229,27 @@ export const getAllEmployeesAttendance = async (req: Request, res: Response) => 
       "check_in"
     );
 
-    // 🚫 Exclude roles
-    const roleExclude = sql`
-      AND LOWER(r.name) NOT IN ('admin','super_admin','hr')
-    `;
+    let roleFilter;
 
-    // =========================
-    // 📋 ATTENDANCE LIST
-    // =========================
+    if (role === "super_admin") {
+      roleFilter = sql``;
+    }
+    else if (role === "admin") {
+      roleFilter = sql`
+    AND LOWER(r.name) NOT IN ('admin','super_admin')
+  `;
+    }
+    else if (role === "hr") {
+      roleFilter = sql`
+    AND LOWER(r.name) = 'employee'
+  `;
+    }
+
     const attendance = await sql`
       SELECT 
         a.employee_id,
-        e.first_name,
-        e.last_name,
-        a.check_in,
-        a.check_out,
-        a.status
+        e.first_name,  e.last_name,
+        a.check_in, a.check_out, a.status
 
       FROM attendance a
 
@@ -262,14 +264,11 @@ export const getAllEmployeesAttendance = async (req: Request, res: Response) => 
 
       ${baseFilter}
       ${dateFilter}
-      ${roleExclude}
+      ${roleFilter}
 
       ORDER BY a.check_in DESC
     `;
 
-    // =========================
-    // 📊 SUMMARY
-    // =========================
     const summary = await sql`
       SELECT 
         a.status,
@@ -285,14 +284,11 @@ export const getAllEmployeesAttendance = async (req: Request, res: Response) => 
 
       ${baseFilter}
       ${dateFilter}
-      ${roleExclude}
+      ${roleFilter}
 
       GROUP BY a.status
     `;
 
-    // =========================
-    // 📈 TREND (FOR CHART)
-    // =========================
     const trend = await sql`
       SELECT 
         DATE(a.check_in) as date,
@@ -310,7 +306,7 @@ export const getAllEmployeesAttendance = async (req: Request, res: Response) => 
 
       ${baseFilter}
       ${dateFilter}
-      ${roleExclude}
+      ${roleFilter}
 
       GROUP BY DATE(a.check_in)
       ORDER BY DATE(a.check_in) ASC
@@ -331,3 +327,5 @@ export const getAllEmployeesAttendance = async (req: Request, res: Response) => 
     );
   }
 };
+
+

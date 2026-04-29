@@ -96,6 +96,7 @@ export const login = async (req: Request, res: Response) => {
     return ApiResponse.success(res, "Login successful", {
       user: {
         user_id: user.user_id,
+        email:email,
         profile_image: user.profile_image,
         first_name: user.first_name,
         last_name: user.last_name,

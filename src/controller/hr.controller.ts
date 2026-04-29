@@ -305,6 +305,27 @@ export const updateLeaveStatus = async (req: Request, res: Response) => {
   }
 };
 
+export const getCompanyPolicies = async (req : Request, res : Response) =>{
+   const Access_id = req.user?.user_id;
+
+    if (!Access_id) {
+      return ApiResponse.error(res, "Access denied.", 400);
+    }
+
+    try {
+      
+      const policies = await sql
+      `SELECT  
+      policy_id, policy_key, policy_value, description, is_active, created_at AS publised_at
+       FROM policies`;
+
+       return ApiResponse.success(res, "All policies", policies, 200)
+
+    } catch (error) {
+      return ApiResponse.error(res, "Internal server error .", 500)
+    }
+}
+
 
 //Document
 

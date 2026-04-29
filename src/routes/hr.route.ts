@@ -7,6 +7,7 @@ import {
     createAnnouncement,
     getAllRequests,
     getBirthdays,
+    getCompanyPolicies,
     getPendingLeaveRequests,
     removeEmployeeDocument,
     updateLeaveStatus,
@@ -26,8 +27,9 @@ hrRouter.post("/post_anounce",createAnnouncement);
 hrRouter.get("/birthdays",getBirthdays)
 hrRouter.get("/get_leave_request",getPendingLeaveRequests)
 hrRouter.get("/emp_reqs",getAllRequests)
+hrRouter.get("/policies", getCompanyPolicies)
 
-hrRouter.patch( "/update_leave_status/:leave_id",updateLeaveStatus)
+hrRouter.patch("/update_leave_status/:leave_id",updateLeaveStatus)
 hrRouter.patch("/update_emp_request/:request_id",updateRequestStatus)
 
 hrRouter.delete("/remove_docs",removeEmployeeDocument);
