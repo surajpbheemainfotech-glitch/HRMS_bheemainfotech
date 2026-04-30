@@ -216,12 +216,12 @@ export const createRequest = async (req: Request, res: Response) => {
 export const createDailyTask = async (req: Request, res: Response) => {
   try {
     const user_id = req.user?.user_id;
-
+     console.log(req.body)
     if (!user_id) {
       return ApiResponse.error(res, "Unauthorized", 401);
     }
 
-    const body = validateFields(res, ["project_name","task_title","description","assigned_by"])
+    const body = validateFields(req.body, ["project_name","task_title","description"])
 
     if (body.error) {
       return ApiResponse.error(res, body.error, 400);
@@ -240,13 +240,12 @@ export const createDailyTask = async (req: Request, res: Response) => {
 
     const task = await sql`
       INSERT INTO employee_tasks 
-      (employee_id, project_name, task_title, description, assigned_by)
+      (employee_id, project_name, task_title, description)
       VALUES (
         ${employee_id},
         ${data.project_name},
         ${data.task_title},
-        ${data.description || null},
-        ${data.assigned_by || null}  
+        ${data.description || null}
       )
       RETURNING *
     `;

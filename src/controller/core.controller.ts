@@ -5,23 +5,45 @@ import { Request, Response } from "express";
 
 export const getAnnouncements = async (req: Request, res: Response) => {
   try {
-    const userRole = req.user?.role?.toLowerCase();
+    const userId = req.user?.user_id;
 
-    if (!userRole) {
+    if (!userId) {
       return ApiResponse.error(res, "Unauthorized", 401);
     }
 
-    const announcements = await sql`
-      SELECT *
-      FROM announcements
-      WHERE is_active = TRUE
-      AND (
-        target_role IS NULL
-        OR LOWER(target_role) = 'all'
-        OR LOWER(target_role) = ${userRole}
-      )
-      ORDER BY created_at DESC
+    const userRoleRes = await sql`
+      SELECT r.name AS role
+      FROM users u
+      JOIN roles r ON u.role_id = r.role_id
+      WHERE u.user_id = ${userId}
     `;
+
+    const role = userRoleRes[0]?.role?.toLowerCase();
+
+    let announcements;
+
+    if (role === "hr") {
+      announcements = await sql`
+        SELECT *
+        FROM announcements
+        WHERE is_active = TRUE
+        ORDER BY created_at DESC
+      `;
+    } 
+
+    else {
+      announcements = await sql`
+        SELECT *
+        FROM announcements
+        WHERE is_active = TRUE
+        AND (
+          target_role IS NULL
+          OR LOWER(target_role) = 'all'
+          OR LOWER(target_role) = ${role}
+        )
+        ORDER BY created_at DESC
+      `;
+    }
 
     return ApiResponse.success(res, "Announcements fetched", {
       announcements
@@ -328,4 +350,24 @@ export const getAllEmployeesAttendance = async (req: Request, res: Response) => 
   }
 };
 
+export const getCompanyPolicies = async (req : Request, res : Response) =>{
+   const Access_id = req.user?.user_id;
+
+    if (!Access_id) {
+      return ApiResponse.error(res, "Access denied.", 400);
+    }
+
+    try {
+      
+      const policies = await sql
+      `SELECT  
+      policy_id, policy_key, policy_value, description, is_active, created_at AS publised_at
+       FROM policies`;
+
+       return ApiResponse.success(res, "All policies", policies, 200)
+
+    } catch (error) {
+      return ApiResponse.error(res, "Internal server error .", 500)
+    }
+}
 

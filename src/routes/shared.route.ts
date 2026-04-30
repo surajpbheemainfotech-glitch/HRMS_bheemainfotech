@@ -6,6 +6,8 @@ import {
     getAllEmployees,
     getAllEmployeesAttendance,
     getAllLeavesForHR,
+    getAnnouncements,
+    getCompanyPolicies,
     getDepartments
 } from '../controller/core.controller.js'
 
@@ -18,5 +20,7 @@ sharedRouter.get("/employees", getAllEmployees);
 sharedRouter.get("/departments", getDepartments);
 sharedRouter.get("/leaves", getAllLeavesForHR);
 sharedRouter.get("/attendance", getAllEmployeesAttendance)
+sharedRouter.get("/announcements", getAnnouncements)
+sharedRouter.get("/policies", getCompanyPolicies)
 
 export default sharedRouter

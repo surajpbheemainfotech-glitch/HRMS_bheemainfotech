@@ -5,6 +5,7 @@ import { validateFields } from "../utilis/validateFields.js";
 import { createAuditLog } from "../utilis/audit.logs.js";
 import cloudinary from "../config/cloud.config.js";
 import bcrypt from "bcryptjs";
+import { time } from "node:console";
 
 //employees
 
@@ -78,7 +79,7 @@ export const addEmployee = async (req: Request, res: Response) => {
       )
     `;
 
-     await sql`
+    await sql`
      INSERT INTO leave_balances (employee_id, leave_type_id, remaining_days)
      SELECT ${employeeId}, leave_type_id, max_days_per_year
      FROM leave_types
@@ -91,19 +92,35 @@ export const addEmployee = async (req: Request, res: Response) => {
 
   } catch (err: any) {
     console.error("ERROR:", err);
-console.error("STACK:", err.stack);
+    console.error("STACK:", err.stack);
     return ApiResponse.error(res, err.message || "Server error.", 500);
   }
 }
 
 export const getAllRequests = async (req: Request, res: Response) => {
   try {
-    const requests = await sql`
-      SELECT r.*, e.first_name, e.last_name
-      FROM employee_requests r
-      JOIN employees e ON r.employee_id = e.employee_id
-      ORDER BY r.created_at DESC
-    `;
+    const { type } = req.query;
+
+    let requests;
+
+    if (!type || type === "all") {
+
+      requests = await sql`
+        SELECT r.*, e.first_name, e.last_name
+        FROM employee_requests r
+        JOIN employees e ON r.employee_id = e.employee_id
+        ORDER BY r.created_at DESC
+      `;
+    } else {
+
+      requests = await sql`
+        SELECT r.*, e.first_name, e.last_name
+        FROM employee_requests r
+        JOIN employees e ON r.employee_id = e.employee_id
+        WHERE LOWER(r.type) = LOWER(${type})
+        ORDER BY r.created_at DESC
+      `;
+    }
 
     return ApiResponse.success(res, "All requests fetched", { requests });
 
@@ -144,65 +161,6 @@ export const updateRequestStatus = async (req: Request, res: Response) => {
     return ApiResponse.error(res, "Server error", 500);
   }
 };
-
-export const createAnnouncement = async (req: Request, res: Response) => {
-  try {
-
-    const userId = req.user?.user_id;
-
-    if (!userId) {
-      return ApiResponse.error(res, "Unauthorized", 401);
-    }
-
-    const body = validateFields(req.body, ["title", "message", "expires_at", "target_roles"])
-
-    if (body.error) {
-      return ApiResponse.error(res, body.error, 400);
-    }
-    const data = body.data
-    const result = await sql`
-      INSERT INTO announcements (title, message, announced_by, expires_at, target_roles)
-      VALUES (${data.title}, ${data.message}, ${userId}, ${data.expires_at}, ${data.target_roles})
-      RETURNING *
-    `;
-
-    const announcementId = result[0].announcement_id;
-
-    await createAuditLog(userId, "CREATE_ANNOUNCEMENT", "announcements", announcementId);
-
-    return ApiResponse.success(res, "Announcement created", {
-      announcement: result[0]
-    });
-  } catch (error: any) {
-    return ApiResponse.error(res, "Server error .", 500);
-  }
-}
-
-export const getBirthdays = async (req: Request, res: Response) => {
-  try {
-    const Access_id = req.user?.user_id;
-
-    if (!Access_id) {
-      return ApiResponse.error(res, "Access denied", 400)
-    }
-
-    const birthdays = await sql`
-        SELECT employee_id, first_name, last_name, date_of_birth
-        FROM employees
-        WHERE 
-        EXTRACT(DAY FROM date_of_birth) = EXTRACT(DAY FROM CURRENT_DATE)
-        AND EXTRACT(MONTH FROM date_of_birth) = EXTRACT(MONTH FROM CURRENT_DATE)
-    `;
-
-    return ApiResponse.success(res, "Today's birthdays", {
-      count: birthdays.length,
-      birthdays
-    });
-
-  } catch (error) {
-    return ApiResponse.error(res, "Server error", 500);
-  }
-}
 
 export const getPendingLeaveRequests = async (req: Request, res: Response) => {
   try {
@@ -305,25 +263,355 @@ export const updateLeaveStatus = async (req: Request, res: Response) => {
   }
 };
 
-export const getCompanyPolicies = async (req : Request, res : Response) =>{
-   const Access_id = req.user?.user_id;
+
+
+//hr 's tasks
+
+export const getDashboardSummary = async (req: Request, res: Response) => {
+  try {
+
+    const [
+      employeeRes,
+      interviewRes,
+      attendanceRes,
+      requestRes
+    ] = await Promise.all([
+
+      sql`
+        SELECT COUNT(*)::int AS total
+        FROM employees
+      `,
+
+      sql`
+        SELECT 
+          COUNT(*) FILTER (WHERE status = 'scheduled')::int AS scheduled,
+          COUNT(*) FILTER (WHERE status = 'completed')::int AS completed,
+          COUNT(*)::int AS total
+        FROM interviews
+      `,
+
+      sql`
+        SELECT 
+          COUNT(*) FILTER (WHERE status = 'present')::int AS present,
+          COUNT(*) FILTER (WHERE status = 'absent')::int AS absent,
+          COUNT(*)::int AS total
+        FROM attendance
+        WHERE DATE(check_in) = CURRENT_DATE
+      `,
+
+      sql`
+        SELECT COUNT(*)::int AS total
+        FROM employee_requests
+        WHERE status = 'pending'
+      `
+    ])
+
+    return ApiResponse.success(res, "Dashboard summary", {
+      employees: employeeRes[0]?.total || 0,
+
+      interviews: {
+        scheduled: interviewRes[0]?.scheduled || 0,
+        completed: interviewRes[0]?.completed || 0,
+        total: interviewRes[0]?.total || 0
+      },
+
+      attendance: {
+        present: attendanceRes[0]?.present || 0,
+        absent: attendanceRes[0]?.absent || 0,
+        total: attendanceRes[0]?.total || 0
+      },
+
+      requests: requestRes[0]?.total || 0
+
+    }, 200)
+
+  } catch (error) {
+    console.log(error)
+    return ApiResponse.error(res, "Server error", 500)
+  }
+}
+
+export const createAnnouncement = async (req: Request, res: Response) => {
+  try {
+
+    const userId = req.user?.user_id;
+    if (!userId) {
+      return ApiResponse.error(res, "Unauthorized", 401);
+    }
+
+    const body = validateFields(req.body, ["title", "message", "expires_at", "target_roles"])
+
+    if (body.error) {
+      return ApiResponse.error(res, body.error, 400);
+    }
+    const data = body.data
+    const result = await sql`
+      INSERT INTO announcements (title, message, announced_by, expires_at, target_role)
+      VALUES (${data.title}, ${data.message}, ${userId}, ${data.expires_at}, ${data.target_role})
+      RETURNING *
+    `;
+
+    const announcementId = result[0].announcement_id;
+
+    await createAuditLog(userId, "CREATE_ANNOUNCEMENT", "announcements", announcementId);
+
+    return ApiResponse.success(res, "Announcement created", {
+      announcement: result[0]
+    });
+  } catch (error: any) {
+    return ApiResponse.error(res, "Server error .", 500);
+  }
+}
+
+export const getBirthdays = async (req: Request, res: Response) => {
+  try {
+    const Access_id = req.user?.user_id;
 
     if (!Access_id) {
-      return ApiResponse.error(res, "Access denied.", 400);
+      return ApiResponse.error(res, "Access denied", 400)
     }
 
-    try {
-      
-      const policies = await sql
-      `SELECT  
-      policy_id, policy_key, policy_value, description, is_active, created_at AS publised_at
-       FROM policies`;
+    const birthdays = await sql`
+        SELECT employee_id, first_name, last_name, date_of_birth
+        FROM employees
+        WHERE 
+        EXTRACT(DAY FROM date_of_birth) = EXTRACT(DAY FROM CURRENT_DATE)
+        AND EXTRACT(MONTH FROM date_of_birth) = EXTRACT(MONTH FROM CURRENT_DATE)
+    `;
 
-       return ApiResponse.success(res, "All policies", policies, 200)
+    return ApiResponse.success(res, "Today's birthdays", {
+      count: birthdays.length,
+      birthdays
+    });
 
-    } catch (error) {
-      return ApiResponse.error(res, "Internal server error .", 500)
+  } catch (error) {
+    return ApiResponse.error(res, "Server error", 500);
+  }
+}
+
+export const postJobs = async (req: Request, res: Response) => {
+  const Access_id = req.user?.user_id;
+
+  if (!Access_id) {
+    return ApiResponse.error(res, "Access denied", 400)
+  }
+
+  const body = validateFields(req.body, [
+    "title", "department", "location", "employee_type", "work_mode",
+    "experience_min", "experience_max", "salary_min", "salary_max",
+    "description", "requirements", "responsibilities", "openings"
+  ])
+
+  if (body.error) {
+    return ApiResponse.error(res, body.error, 400)
+  }
+
+  try {
+    const jobdata = body.data
+
+    const checkJob = await sql
+      `SELECT job_id FROM jobs WHERE title = ${jobdata.title}`;
+
+    if (checkJob.length !== 0) {
+      return ApiResponse.error(res, "Job already posted .", 400)
     }
+
+    const job = await sql`
+       INSERT INTO jobs (
+       title, department, location, employment_type, work_mode, experience_min,
+        experience_max, salary_min, salary_max, description, requirements, 
+        responsibilities, openings, posted_by
+         )
+       VALUES (
+       ${jobdata.title}, ${jobdata.department}, ${jobdata.location},
+        ${jobdata.employee_type}, ${jobdata.work_mode}, ${jobdata.experience_min}, 
+        ${jobdata.experience_max}, ${jobdata.salary_min}, ${jobdata.salary_max},
+         ${jobdata.description}, ${jobdata.requirements}, ${jobdata.responsibilities},
+          ${jobdata.openings}, ${Access_id}
+          ) RETURNING job_id`;
+
+    return ApiResponse.success(res, "Job posted successfully .", { job }, 200)
+
+  } catch (error) {
+    return ApiResponse.error(res, "Internal server error", 500)
+  }
+}
+
+export  const getPostedJobs = async (req :Request, res : Response) => {
+   
+  const Access_id = req.user?.user_id;
+
+  if (!Access_id) {
+    return ApiResponse.error(res, "Access denied", 400)
+  }
+
+  try {
+
+    const jobs = await sql`SELECT * FROM jobs  `;
+
+    return ApiResponse.success(res, "Jobs", {jobs}, 200)
+    
+  } catch (error) {
+    return ApiResponse.error(res, "Internal server error .", 500)
+  }
+}
+
+export const closeJobOpening = async (req :Request, res :Response) => {
+ 
+  const Access_id = req.user?.user_id;
+
+  if (!Access_id) {
+    return ApiResponse.error(res, "Access denied", 400)
+  }
+
+  try {
+    const job_id = req.params.job_id
+
+    if (!job_id) {
+    return ApiResponse.error(res, "Invalid job .", 400)
+    }
+
+    const checkStatus = await sql`SELECT status FRom jobs WHERE job_id = ${job_id}`;
+
+     if(checkStatus[0].status !== "Open"){
+      return ApiResponse.success(res, "Already closed", {job_id}, 304)
+     }
+
+     await sql`UPDATE jobs SET status = 'closed' WHERE job_id = ${job_id}` ;
+
+    return ApiResponse.success(res, "CLosed successfully", 200)
+  } catch (error) {
+    console.log(error)
+    return ApiResponse.error(res, "Internal server error .", 500)
+  }
+}
+
+export const scheduleInterview = async (req: Request, res: Response) => {
+  try {
+    const body = validateFields(req.body, [
+      "candidate_name", "job_id", "interview_type", "interview_mode",
+      "interviewer_id", "scheduled_at", "status", "location"
+    ])
+
+    if (body.error) {
+      return ApiResponse.error(res, body.error, 400)
+    }
+
+    const data = body.data
+
+    const interview = await sql`
+      INSERT INTO interviews (
+        candidate_name,
+        job_id,
+        interview_type,
+        interview_mode,
+        interviewer_id,
+        scheduled_at,
+        status,
+        location
+      )
+      VALUES (
+        ${data.candidate_name},
+        ${data.job_id},
+        ${data.interview_type},
+        ${data.interview_mode},
+        ${data.interviewer_id},
+        ${data.scheduled_at},
+        ${data.status},
+        ${data.location}
+      )
+      RETURNING interview_id
+    `
+
+    return ApiResponse.success(
+      res,
+      "Interview scheduled successfully",
+      { interview_id: interview[0].interview_id },
+      200
+    )
+
+  } catch (error) {
+    console.log(error)
+    return ApiResponse.error(res, "Internal server error", 500)
+  }
+}
+
+export const getAllInterviews = async (req: Request, res: Response) => {
+  try {
+
+    const interviews = await sql`
+      SELECT 
+        i.*,
+        j.title AS job_title,
+        e.first_name,
+        e.last_name
+      FROM interviews i
+      LEFT JOIN jobs j ON i.job_id = j.job_id
+      LEFT JOIN employees e ON i.interviewer_id = e.employee_id
+      ORDER BY i.scheduled_at DESC
+    `
+
+    return ApiResponse.success(res, "All interviews", {
+      interviews
+    }, 200)
+
+  } catch (error) {
+    console.log(error)
+    return ApiResponse.error(res, "Server error", 500)
+  }
+}
+
+export const finalizeInterview = async (req: Request, res: Response) => {
+  try {
+    const { interview_id } = req.params
+console.log(req.body)
+    const body = validateFields(req.body, [
+      "status",
+      "started_at",
+      "ended_at",
+      "result",
+      "feedback",
+      "rating",
+      "interview_mode"
+    ])
+
+    if (body.error) {
+      return ApiResponse.error(res, body.error, 400)
+    }
+
+    const data = body.data
+
+    if (data.interview_mode === "Offline" && !req.body.location) {
+      return ApiResponse.error(res, "Location required for offline interview", 400)
+    }
+
+    const updated = await sql`
+      UPDATE interviews
+      SET
+        status = 'Completed',
+        started_at = ${data.started_at},
+        ended_at = ${data.ended_at},
+        result = ${data.result},
+        feedback = ${data.feedback},
+        rating = ${data.rating},
+        interview_mode = ${data.interview_mode},
+        location = ${req.body.location || null},
+        updated_at = CURRENT_TIMESTAMP
+      WHERE interview_id = ${interview_id}
+      AND status = 'scheduled'
+      RETURNING *
+    `
+
+    if (updated.length === 0) {
+      return ApiResponse.error(res, "Already finalized or not found", 400)
+    }
+
+    return ApiResponse.success(res, "Interview finalized", updated[0], 200)
+
+  } catch (error) {
+    console.log(error)
+    return ApiResponse.error(res, "Server error", 500)
+  }
 }
 
 
