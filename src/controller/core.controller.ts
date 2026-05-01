@@ -2,6 +2,22 @@ import sql from "../config/database.config.js";
 import { buildDateFilter } from "../services/commonFilter.service.js";
 import ApiResponse from "../utilis/apiResponse.js";
 import { Request, Response } from "express";
+import { validateFields } from "../utilis/validateFields.js";
+import { sendMail } from "../services/mail.service/service/mail.service.js";
+
+import {
+  buildCandidateRejectedTemplate,
+  buildCandidateSelectedTemplate,
+  buildGeneralEmployeeNotificationTemplate,
+  buildInterviewInvitationTemplate,
+  buildJoiningInstructionsTemplate,
+  buildNextRoundInvitationTemplate,
+  buildOfferLetterTemplate,
+} from "../services/mail.service/builders/index.js";
+
+import {
+  mail_constant_keys,
+} from "../services/mail.service/constants/templateKeys.js";
 
 export const getAnnouncements = async (req: Request, res: Response) => {
   try {
@@ -371,3 +387,507 @@ export const getCompanyPolicies = async (req : Request, res : Response) =>{
     }
 }
 
+export const getEmployeeDailyTask = async (req: Request, res: Response) => {
+  const manager_id = req.user?.user_id;
+
+  if (!manager_id) {
+    return ApiResponse.error(res, "Access denied.", 400);
+  }
+
+  try {
+
+    const body = validateFields(req.query, ["filter", "from", "to"])
+    const condition = buildDateFilter(body.data?.filter || "today", body.data?.from, body.data?.to, "task_date");
+
+    const tasks = await sql`
+      SELECT 
+        et.task_id, et.employee_id, et.project_name,
+        et.task_title, et.description, et.task_date,
+        e.first_name, e.last_name, e.email
+      FROM employee_tasks et
+      JOIN employees e 
+        ON et.employee_id = e.employee_id
+      WHERE 1=1
+      ${condition}
+      ORDER BY et.task_date DESC
+    `;
+
+    return ApiResponse.success(res, "Tasks fetched successfully", tasks, 200);
+
+  } catch (error: any) {
+    console.error("getEmployeeDailyTask error:", error);
+    return ApiResponse.error(res, "Failed to fetch tasks", 500);
+  }
+};
+
+
+export const handleMail = async (
+  req: Request,
+  res: Response
+) => {
+
+  try {
+
+    const Access_id = req.user?.user_id;
+
+    if (!Access_id) {
+      return ApiResponse.error(
+        res,
+        "Access denied",
+        401
+      );
+    }
+
+    const {
+      template_key,
+
+      to,
+
+      interview_id,
+
+      attachments = [],
+
+      // optional dynamic payload
+      payload = {},
+    } = req.body;
+
+
+
+    if (!template_key || !to) {
+      return ApiResponse.error(
+        res,
+        "template_key and to are required",
+        400
+      );
+    }
+
+
+
+    let html = "";
+
+    let subject = "";
+
+
+
+    // =========================================
+    // INTERVIEW INVITATION
+    // =========================================
+
+    if (
+      template_key ===
+      mail_constant_keys.INTERVIEW_INVITATION
+    ) {
+
+      if (!interview_id) {
+        return ApiResponse.error(
+          res,
+          "interview_id required",
+          400
+        );
+      }
+
+      const interview = await sql`
+        SELECT
+          i.*,
+          j.title AS job_title,
+          e.first_name,
+          e.last_name
+        FROM interviews i
+
+        LEFT JOIN jobs j
+        ON i.job_id = j.job_id
+
+        LEFT JOIN employees e
+        ON i.interviewer_id = e.employee_id
+
+        WHERE i.interview_id = ${interview_id}
+      `;
+
+      if (interview.length === 0) {
+        return ApiResponse.error(
+          res,
+          "Interview not found",
+          404
+        );
+      }
+
+      const data = interview[0];
+
+      subject = `Interview Invitation - ${data.job_title}`;
+
+      html = buildInterviewInvitationTemplate({
+        company_logo: payload.company_logo,
+
+        candidate_name: data.candidate_name,
+
+        company_name: payload.company_name,
+
+        job_title: data.job_title,
+
+        interview_date: String(data.scheduled_at),
+
+        interview_mode: data.interview_mode,
+
+        interviewer_name:
+          `${data.first_name} ${data.last_name}`,
+
+        duration: payload.duration,
+
+        confirmation_link:
+          payload.confirmation_link,
+      });
+    }
+
+
+
+    // =========================================
+    // CANDIDATE SELECTED
+    // =========================================
+
+    else if (
+      template_key ===
+      mail_constant_keys.CANDIDATE_SELECTED
+    ) {
+
+      const interview = await sql`
+        SELECT
+          i.*,
+          j.title AS job_title
+        FROM interviews i
+
+        LEFT JOIN jobs j
+        ON i.job_id = j.job_id
+
+        WHERE i.interview_id = ${interview_id}
+      `;
+
+      if (interview.length === 0) {
+        return ApiResponse.error(
+          res,
+          "Interview not found",
+          404
+        );
+      }
+
+      const data = interview[0];
+
+      subject =
+        `Congratulations - ${data.job_title}`;
+
+      html = buildCandidateSelectedTemplate({
+        company_logo: payload.company_logo,
+
+        candidate_name: data.candidate_name,
+
+        company_name: payload.company_name,
+
+        job_title: data.job_title,
+
+        offer_link: payload.offer_link,
+      });
+    }
+
+
+
+    // =========================================
+    // CANDIDATE REJECTED
+    // =========================================
+
+    else if (
+      template_key ===
+      mail_constant_keys.CANDIDATE_REJECTION
+    ) {
+
+      const interview = await sql`
+        SELECT
+          i.*,
+          j.title AS job_title
+        FROM interviews i
+
+        LEFT JOIN jobs j
+        ON i.job_id = j.job_id
+
+        WHERE i.interview_id = ${interview_id}
+      `;
+
+      if (interview.length === 0) {
+        return ApiResponse.error(
+          res,
+          "Interview not found",
+          404
+        );
+      }
+
+      const data = interview[0];
+
+      subject =
+        `Application Update - ${data.job_title}`;
+
+      html = buildCandidateRejectedTemplate({
+        company_logo: payload.company_logo,
+
+        candidate_name: data.candidate_name,
+
+        company_name: payload.company_name,
+
+        job_title: data.job_title,
+      });
+    }
+
+
+
+    // =========================================
+    // NEXT ROUND
+    // =========================================
+
+    else if (
+      template_key ===
+      mail_constant_keys.NEXT_ROUND_INVITATION
+    ) {
+
+      const interview = await sql`
+        SELECT
+          i.*,
+          j.title AS job_title,
+          e.first_name,
+          e.last_name
+        FROM interviews i
+
+        LEFT JOIN jobs j
+        ON i.job_id = j.job_id
+
+        LEFT JOIN employees e
+        ON i.interviewer_id = e.employee_id
+
+        WHERE i.interview_id = ${interview_id}
+      `;
+
+      if (interview.length === 0) {
+        return ApiResponse.error(
+          res,
+          "Interview not found",
+          404
+        );
+      }
+
+      const data = interview[0];
+
+      subject =
+        `Next Interview Round - ${data.job_title}`;
+
+      html =
+        buildNextRoundInvitationTemplate({
+
+          company_logo: payload.company_logo,
+
+          candidate_name:
+            data.candidate_name,
+
+          company_name:
+            payload.company_name,
+
+          job_title:
+            data.job_title,
+
+          interview_date:
+            String(data.scheduled_at),
+
+          interview_mode:
+            data.interview_mode,
+
+          interviewer_name:
+            `${data.first_name} ${data.last_name}`,
+
+          meeting_link:
+            payload.meeting_link,
+        });
+    }
+
+
+
+    // =========================================
+    // OFFER LETTER
+    // =========================================
+
+    else if (
+      template_key ===
+      mail_constant_keys.OFFER_LETTER
+    ) {
+
+      subject = "Offer Letter";
+
+      html = buildOfferLetterTemplate({
+
+        company_logo:
+          payload.company_logo,
+
+        candidate_name:
+          payload.candidate_name,
+
+        company_name:
+          payload.company_name,
+
+        job_title:
+          payload.job_title,
+
+        department:
+          payload.department,
+
+        joining_date:
+          payload.joining_date,
+
+        work_location:
+          payload.work_location,
+
+        salary_package:
+          payload.salary_package,
+
+        offer_letter_link:
+          payload.offer_letter_link,
+
+        acceptance_deadline:
+          payload.acceptance_deadline,
+      });
+    }
+
+
+
+    // =========================================
+    // JOINING INSTRUCTIONS
+    // =========================================
+
+    else if (
+      template_key ===
+      mail_constant_keys.JOINING_INSTRUCTIONS
+    ) {
+
+      subject = "Joining Instructions";
+
+      html =
+        buildJoiningInstructionsTemplate({
+
+          company_logo:
+            payload.company_logo,
+
+          company_name:
+            payload.company_name,
+
+          employee_name:
+            payload.employee_name,
+
+          job_title:
+            payload.job_title,
+
+          joining_date:
+            payload.joining_date,
+
+          reporting_time:
+            payload.reporting_time,
+
+          office_location:
+            payload.office_location,
+
+          reporting_manager:
+            payload.reporting_manager,
+
+          required_documents:
+            payload.required_documents,
+
+          onboarding_link:
+            payload.onboarding_link,
+        });
+    }
+
+
+
+    // =========================================
+    // GENERAL MAIL
+    // =========================================
+
+    else if (
+      template_key ===
+      mail_constant_keys
+        .GENERAL_EMPLOYEE_NOTIFICATION
+    ) {
+
+      subject = payload.email_title;
+
+      html =
+        buildGeneralEmployeeNotificationTemplate({
+
+          company_logo:
+            payload.company_logo,
+
+          email_category:
+            payload.email_category,
+
+          email_title:
+            payload.email_title,
+
+          employee_name:
+            payload.employee_name,
+
+          intro_message:
+            payload.intro_message,
+
+          section_title:
+            payload.section_title,
+
+          main_message:
+            payload.main_message,
+
+          button_link:
+            payload.button_link,
+
+          button_text:
+            payload.button_text,
+
+          company_name:
+            payload.company_name,
+        });
+    }
+
+
+
+    else {
+
+      return ApiResponse.error(
+        res,
+        "Invalid template key",
+        400
+      );
+    }
+
+
+
+    // =========================================
+    // SEND MAIL
+    // =========================================
+
+    await sendMail({
+      to,
+      subject,
+      html,
+      attachments,
+    });
+
+
+
+    return ApiResponse.success(
+      res,
+      "Mail sent successfully",
+      {},
+      200
+    );
+
+  } catch (error) {
+
+    console.log(error);
+
+    return ApiResponse.error(
+      res,
+      "Internal server error",
+      500
+    );
+  }
+};

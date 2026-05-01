@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Interview Invitation</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600&display=swap');
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #f0ebe3; font-family: 'DM Sans', sans-serif; }
+    .wrapper { max-width: 620px; margin: 40px auto; background: #ffffff; border-radius: 4px; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,0.08); }
+
+    /* COVER IMAGE */
+    .cover { position: relative; width: 100%; height: 200px; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); overflow: hidden; }
+    .cover-pattern { position: absolute; inset: 0; background-image: repeating-linear-gradient(45deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 12px); }
+    .cover-circle { position: absolute; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, rgba(99,179,237,0.15) 0%, transparent 70%); top: -80px; right: -60px; }
+    .cover-text { position: absolute; bottom: 28px; left: 36px; }
+    .cover-eyebrow { color: #63b3ed; font-size: 11px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 6px; }
+    .cover-title { color: #ffffff; font-family: 'DM Serif Display', serif; font-size: 28px; line-height: 1.2; }
+
+    /* LOGO */
+    .logo-bar { display: flex; align-items: center; justify-content: space-between; padding: 20px 36px; border-bottom: 1px solid #f0ebe3; }
+    .logo-name { font-family: 'DM Serif Display', serif; font-size: 18px; color: #1a1a2e; }
+    .logo-tagline { font-size: 11px; color: #9ca3af; letter-spacing: 1px; }
+
+    /* BODY */
+    .body { padding: 36px 36px 28px; }
+    .greeting { font-size: 22px; font-family: 'DM Serif Display', serif; color: #1a1a2e; margin-bottom: 14px; }
+    .intro { color: #4b5563; font-size: 15px; line-height: 1.7; margin-bottom: 24px; }
+
+    /* DETAILS CARD */
+    .details-card { background: #f8f7f4; border-left: 4px solid #0f3460; border-radius: 0 8px 8px 0; padding: 20px 24px; margin-bottom: 28px; }
+    .details-title { font-size: 11px; font-weight: 600; color: #9ca3af; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 14px; }
+    .detail-row { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+    .detail-row:last-child { margin-bottom: 0; }
+    .detail-icon { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
+    .detail-label { font-size: 12px; color: #9ca3af; font-weight: 500; }
+    .detail-value { font-size: 14px; color: #1a1a2e; font-weight: 600; }
+
+    /* CTA */
+    .cta-wrap { text-align: center; margin: 28px 0; }
+    .cta-btn { display: inline-block; background: #0f3460; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600; padding: 14px 36px; border-radius: 4px; letter-spacing: 0.5px; }
+
+    .note { font-size: 13px; color: #6b7280; line-height: 1.6; margin-bottom: 24px; }
+
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- LOGO BAR -->
+  <div class="logo-bar">
+    <div  >
+        <img src="https://res.cloudinary.com/dnmleleho/image/upload/v1777628309/logo01_nba7cy.png" alt="logo" style="height: 40px; width: 90px;">
+    </div>
+        <div style="font-size:12px;color:#9ca3af;">Application Update</div>
+  </div>
+
+ 
+
+  <!-- BODY -->
+  <div class="body">
+    <div class="greeting">Dear John Doe,</div>
+    <p class="intro">
+      We are pleased to inform you that after reviewing your application for the 
+      <strong>Senior Frontend Engineer</strong> position at <strong>TalentFlow Inc.</strong>, 
+      we would like to invite you to interview with our team. We were impressed with your background 
+      and believe you could be a great fit.
+    </p>
+
+    <div class="details-card">
+      <div class="details-title">Interview Details</div>
+
+      <div class="detail-row">
+        <svg class="detail-icon" fill="none" stroke="#0f3460" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        <div>
+          <div class="detail-label">Date &amp; Time</div>
+          <div class="detail-value">Monday, June 10, 2025 · 2:00 PM IST</div>
+        </div>
+      </div>
+
+      <div class="detail-row">
+        <svg class="detail-icon" fill="none" stroke="#0f3460" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>
+        </svg>
+        <div>
+          <div class="detail-label">Format</div>
+          <div class="detail-value">Video Call — Google Meet</div>
+        </div>
+      </div>
+
+      <div class="detail-row">
+        <svg class="detail-icon" fill="none" stroke="#0f3460" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/>
+        </svg>
+        <div>
+          <div class="detail-label">Interviewer</div>
+          <div class="detail-value">Sarah Mitchell · Engineering Lead</div>
+        </div>
+      </div>
+
+      <div class="detail-row">
+        <svg class="detail-icon" fill="none" stroke="#0f3460" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <div>
+          <div class="detail-label">Duration</div>
+          <div class="detail-value">45 Minutes</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cta-wrap">
+      <a href="#" class="cta-btn">Confirm Your Interview</a>
+    </div>
+
+    <p class="note">
+      Please confirm your availability by <strong>June 7, 2025</strong>. If this time doesn't work for you, 
+      feel free to reply to this email to reschedule. We look forward to speaking with you!
+    </p>
+  </div>
+
+ <div>
+    <img src="https://res.cloudinary.com/dnmleleho/image/upload/v1777628832/download_uclnpm.jpg" alt="cover_img" style="width: 41vw;">
+  </div>
+
+</div>
+</body>
+</html>

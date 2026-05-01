@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Company Notification</title>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #f0ebe3;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    .wrapper {
+      max-width: 620px;
+      margin: 40px auto;
+      background: #ffffff;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .header {
+      padding: 20px 36px;
+      border-bottom: 1px solid #f0ebe3;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header-right {
+      font-size: 12px;
+      color: #9ca3af;
+      letter-spacing: 1px;
+    }
+
+    .body {
+      padding: 36px;
+    }
+
+    .title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 28px;
+      color: #5A0F2E;
+      margin-bottom: 16px;
+    }
+
+    .greeting {
+      font-size: 15px;
+      color: #4b5563;
+      margin-bottom: 20px;
+      line-height: 1.7;
+    }
+
+    .message-box {
+      background: #f8f7f4;
+      border-left: 4px solid #5A0F2E;
+      padding: 24px;
+      margin: 24px 0;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .message-title {
+      font-size: 11px;
+      color: #9ca3af;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+
+    .message-content {
+      color: #1a1a2e;
+      font-size: 15px;
+      line-height: 1.8;
+      white-space: pre-line;
+    }
+
+    .cta-wrap {
+      text-align: center;
+      margin: 32px 0;
+    }
+
+    .cta-btn {
+      display: inline-block;
+      background: #5A0F2E;
+      color: #ffffff;
+      text-decoration: none;
+      padding: 14px 34px;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .footer {
+      padding: 0 36px 36px;
+      font-size: 13px;
+      color: #6b7280;
+      line-height: 1.7;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="wrapper">
+
+    <div class="header">
+
+      <div>
+        <img src="https://res.cloudinary.com/dnmleleho/image/upload/v1777628309/logo01_nba7cy.png"
+          style="height:40px;width:90px;">
+      </div>
+
+      <div class="header-right">
+        {{email_category}}
+      </div>
+
+    </div>
+
+    <!-- BODY -->
+    <div class="body">
+
+      <div class="title">
+        {{email_title}}
+      </div>
+
+      <div class="greeting">
+        Dear {{employee_name}},
+      </div>
+
+      <p class="greeting">
+        {{intro_message}}
+      </p>
+
+      <!-- MAIN CONTENT -->
+      <div class="message-box">
+
+        <div class="message-title">
+          {{section_title}}
+        </div>
+
+        <div class="message-content">
+          {{main_message}}
+        </div>
+
+      </div>
+
+      <!-- OPTIONAL CTA -->
+      {{#if button_link}}
+      <div class="cta-wrap">
+        <a href="{{button_link}}" class="cta-btn">
+          {{button_text}}
+        </a>
+      </div>
+      {{/if}}
+
+    </div>
+
+    <!-- FOOTER -->
+    <div >
+
+      <p style="padding: 0px 20px;color: #6b7280;">
+        If you have any questions or require additional clarification,
+        please feel free to contact the HR department.
+      </p>
+
+      <br>
+
+      <div style="padding:10px;margin:4px 0;">
+        <p style="margin:0;color:#5A0F2E;font-size:14px;">
+          Regards,<br>
+          <strong>HR Team</strong><br>
+          Bheema Infotech Pvt Ldt .
+        </p>
+
+      </div>
+      <div>
+        <img src="https://res.cloudinary.com/dnmleleho/image/upload/v1777628832/download_uclnpm.jpg" alt="cover"
+          style="width: 40.5vw;">
+      </div>
+
+    </div>
+
+  </div>
+
+</body>
+
+</html>

@@ -8,7 +8,8 @@ import {
     getAllLeavesForHR,
     getAnnouncements,
     getCompanyPolicies,
-    getDepartments
+    getDepartments,
+    getEmployeeDailyTask
 } from '../controller/core.controller.js'
 
 
@@ -22,5 +23,6 @@ sharedRouter.get("/leaves", getAllLeavesForHR);
 sharedRouter.get("/attendance", getAllEmployeesAttendance)
 sharedRouter.get("/announcements", getAnnouncements)
 sharedRouter.get("/policies", getCompanyPolicies)
+sharedRouter.get("/tasks", getEmployeeDailyTask);
 
 export default sharedRouter

@@ -15,7 +15,7 @@ app.use(
     origin: (origin, callback) => {
       const allowedOrigins = [
         "http://localhost:3000", 
-        "http://10.97.184.145:3000",
+        "http://10.119.112.145:3000",
         "http://192.168.29.115:3000",
         "http://localhost:7000" 
       ];

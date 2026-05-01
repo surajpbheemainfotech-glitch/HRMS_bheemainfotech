@@ -227,39 +227,6 @@ export const addTeamMembers = async (req: Request, res: Response) => {
   }
 }
 
-export const getEmployeeDailyTask = async (req: Request, res: Response) => {
-  const manager_id = req.user?.user_id;
-
-  if (!manager_id) {
-    return ApiResponse.error(res, "Access denied.", 400);
-  }
-
-  try {
-
-    const body = validateFields(req.query, ["filter", "from", "to"])
-    const condition = buildDateFilter(body.data?.filter || "today", body.data?.from, body.data?.to, "task_date");
-
-    const tasks = await sql`
-      SELECT 
-        et.task_id, et.employee_id, et.project_name,
-        et.task_title, et.description, et.task_date,
-        e.first_name, e.last_name
-      FROM employee_tasks et
-      JOIN employees e 
-        ON et.employee_id = e.employee_id
-      WHERE 1=1
-      ${condition}
-      ORDER BY et.task_date DESC
-    `;
-
-    return ApiResponse.success(res, "Tasks fetched successfully", tasks, 200);
-
-  } catch (error: any) {
-    console.error("getEmployeeDailyTask error:", error);
-    return ApiResponse.error(res, "Failed to fetch tasks", 500);
-  }
-};
-
 export const addPolicy = async (req:Request, res : Response) => {
 
   const manager_id = req.user?.user_id;

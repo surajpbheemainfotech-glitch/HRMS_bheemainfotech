@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Joining Instructions</title>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #f0ebe3;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    .wrapper {
+      max-width: 620px;
+      margin: 40px auto;
+      background: #ffffff;
+      border-radius: 4px;
+      overflow: hidden;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    .header {
+      padding: 20px 36px;
+      border-bottom: 1px solid #f0ebe3;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .tag {
+      font-size: 12px;
+      color: #9ca3af;
+      letter-spacing: 1px;
+    }
+
+    .body {
+      padding: 36px;
+    }
+
+    .title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 30px;
+      color: #1a1a2e;
+      margin-bottom: 18px;
+    }
+
+    .text {
+      font-size: 15px;
+      color: #4b5563;
+      line-height: 1.8;
+      margin-bottom: 20px;
+    }
+
+    .details-box {
+      background: #f8f7f4;
+      border-left: 4px solid #5A0F2E;
+      padding: 24px;
+      border-radius: 0 8px 8px 0;
+      margin: 28px 0;
+    }
+
+    .section-title {
+      font-size: 11px;
+      color: #9ca3af;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      font-weight: 600;
+    }
+
+    .detail {
+      margin-bottom: 14px;
+    }
+
+    .detail-label {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-bottom: 4px;
+    }
+
+    .detail-value {
+      font-size: 15px;
+      color: #5A0F2E;
+      font-weight: 600;
+    }
+
+    .cta-wrap {
+      text-align: center;
+      margin: 34px 0;
+    }
+
+    .cta-btn {
+      display: inline-block;
+      background: #5A0F2E;
+      color: #ffffff;
+      text-decoration: none;
+      padding: 14px 36px;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .footer {
+      padding: 0 36px 36px;
+      color: #6b7280;
+      font-size: 13px;
+      line-height: 1.8;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="wrapper">
+
+    <!-- HEADER -->
+    <div class="header">
+
+      <div>
+        <img src="https://res.cloudinary.com/dnmleleho/image/upload/v1777628309/logo01_nba7cy.png"
+          style="height:40px;width:90px;">
+      </div>
+
+      <div class="tag">
+        Joining Instructions
+      </div>
+
+    </div>
+
+    <!-- BODY -->
+    <div class="body">
+
+      <div class="title">
+        Welcome to {{company_name}}
+      </div>
+
+      <p class="text">
+        Dear {{employee_name}},
+      </p>
+
+      <p class="text">
+        We are excited to have you join our team as a
+        <strong>{{job_title}}</strong>.
+        Below are your joining details and onboarding instructions.
+      </p>
+
+      <!-- DETAILS -->
+      <div class="details-box">
+
+        <div class="section-title">
+          Joining Details
+        </div>
+
+        <div class="detail">
+          <div class="detail-label">Joining Date</div>
+          <div class="detail-value">{{joining_date}}</div>
+        </div>
+
+        <div class="detail">
+          <div class="detail-label">Reporting Time</div>
+          <div class="detail-value">{{reporting_time}}</div>
+        </div>
+
+        <div class="detail">
+          <div class="detail-label">Office Location</div>
+          <div class="detail-value">{{office_location}}</div>
+        </div>
+
+        <div class="detail">
+          <div class="detail-label">Reporting Manager</div>
+          <div class="detail-value">{{reporting_manager}}</div>
+        </div>
+
+      </div>
+
+      <!-- DOCUMENTS -->
+      <div class="details-box">
+
+        <div class="section-title">
+          Required Documents
+        </div>
+
+        <div class="text">
+          {{required_documents}}
+        </div>
+
+      </div>
+
+      <!-- CTA -->
+      <div class="cta-wrap">
+        <a href="{{onboarding_link}}" class="cta-btn">
+          Complete Onboarding
+        </a>
+      </div>
+
+      <p class="text">
+        Please feel free to reach out if you have any questions prior to your joining.
+      </p>
+
+    </div>
+
+    <div style="padding:10px;margin:4px 0;">
+      <p style="margin:0;color:#5A0F2E;font-size:14px;">
+        Regards,<br>
+        <strong>HR Team</strong><br>
+        Bheema Infotech Pvt Ldt .
+      </p>
+
+    </div>
+    <div>
+      <img src="https://res.cloudinary.com/dnmleleho/image/upload/v1777628832/download_uclnpm.jpg" alt="cover"
+        style="width: 40.5vw;">
+    </div>
+
+  </div>
+
+</body>
+
+</html>
