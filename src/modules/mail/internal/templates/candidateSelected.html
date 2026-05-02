@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Application Selected</title>
+</head>
+
+<body style="background:#f0ebe3;font-family:'DM Sans',sans-serif;margin:0;padding:0;">
+
+  <table width="100%" cellpadding="0" cellspacing="0" border="0"
+    style="background:#f0ebe3;padding:40px 0;">
+
+    <tr>
+      <td align="center">
+
+        <!-- Main Container -->
+        <table width="620" cellpadding="0" cellspacing="0" border="0"
+          style="background:#fff;box-shadow:0 4px 24px rgba(0,0,0,0.08);">
+
+          <!-- Header -->
+          <tr>
+            <td style="padding:20px 36px;border-bottom:1px solid #f0ebe3;">
+
+              <table width="100%">
+                <tr>
+
+                  <td align="left">
+                    <img
+                      src="https://res.cloudinary.com/dnmleleho/image/upload/v1777628309/logo01_nba7cy.png"
+                      alt="logo"
+                      style="height:40px;width:90px;display:block;">
+                  </td>
+
+                  <td align="right"
+                    style="font-size:12px;color:#9ca3af;">
+                    Application Result
+                  </td>
+
+                </tr>
+              </table>
+
+            </td>
+          </tr>
+
+          <!-- Body -->
+          <tr>
+            <td style="padding:36px;">
+
+              <!-- Title -->
+              <h2 style="
+                font-family:'DM Serif Display',serif;
+                color:#5A0F2E;
+                margin-top:0;
+              ">
+                Congratulations {{candidate_name}},
+              </h2>
+
+              <!-- Intro -->
+              <p style="
+                font-size:15px;
+                line-height:1.7;
+                color:#4b5563;
+              ">
+                We are delighted to inform you that you have successfully
+                cleared the interview process for the position of
+                <strong>{{position}}</strong>.
+              </p>
+
+              <!-- Candidate Details Table -->
+              <table
+                width="100%"
+                cellpadding="0"
+                cellspacing="0"
+                border="0"
+                style="
+                  margin:28px 0;
+                  border:1px solid #ece7df;
+                  border-collapse:collapse;
+                "
+              >
+
+                <!-- Heading -->
+                <tr>
+                  <td
+                    colspan="2"
+                    style="
+                      background:#5A0F2E;
+                      color:#ffffff;
+                      padding:14px 20px;
+                      font-size:13px;
+                      letter-spacing:1px;
+                      text-transform:uppercase;
+                    "
+                  >
+                    Candidate Details
+                  </td>
+                </tr>
+
+                <!-- Position -->
+                <tr>
+                  <td
+                    width="35%"
+                    style="
+                      padding:14px 20px;
+                      background:#faf8f5;
+                      border-bottom:1px solid #ece7df;
+                      font-size:14px;
+                      color:#5A0F2E;
+                      font-weight:600;
+                    "
+                  >
+                    Position
+                  </td>
+
+                  <td
+                    style="
+                      padding:14px 20px;
+                      border-bottom:1px solid #ece7df;
+                      font-size:14px;
+                      color:#4b5563;
+                    "
+                  >
+                    {{position}}
+                  </td>
+                </tr>
+
+                <!-- Department -->
+                <tr>
+                  <td
+                    style="
+                      padding:14px 20px;
+                      background:#faf8f5;
+                      border-bottom:1px solid #ece7df;
+                      font-size:14px;
+                      color:#5A0F2E;
+                      font-weight:600;
+                    "
+                  >
+                    Department
+                  </td>
+
+                  <td
+                    style="
+                      padding:14px 20px;
+                      border-bottom:1px solid #ece7df;
+                      font-size:14px;
+                      color:#4b5563;
+                    "
+                  >
+                    {{department}}
+                  </td>
+                </tr>
+
+                <!-- Next Steps -->
+                <tr>
+                  <td
+                    style="
+                      padding:14px 20px;
+                      background:#faf8f5;
+                      border-bottom:1px solid #ece7df;
+                      font-size:14px;
+                      color:#5A0F2E;
+                      font-weight:600;
+                    "
+                  >
+                    Next Steps
+                  </td>
+
+                  <td
+                    style="
+                      padding:14px 20px;
+                      border-bottom:1px solid #ece7df;
+                      font-size:14px;
+                      color:#4b5563;
+                      line-height:1.6;
+                    "
+                  >
+                    {{next_steps}}
+                  </td>
+                </tr>
+
+                <!-- Documents -->
+                <tr>
+                  <td
+                    style="
+                      padding:14px 20px;
+                      background:#faf8f5;
+                      border-bottom:1px solid #ece7df;
+                      font-size:14px;
+                      color:#5A0F2E;
+                      font-weight:600;
+                    "
+                  >
+                    Documents Required
+                  </td>
+
+                  <td
+                    style="
+                      padding:14px 20px;
+                      border-bottom:1px solid #ece7df;
+                      font-size:14px;
+                      color:#4b5563;
+                      line-height:1.6;
+                    "
+                  >
+                    {{documents_required}}
+                  </td>
+                </tr>
+
+                <!-- POC -->
+                <tr>
+                  <td
+                    style="
+                      padding:14px 20px;
+                      background:#faf8f5;
+                      border-bottom:1px solid #ece7df;
+                      font-size:14px;
+                      color:#5A0F2E;
+                      font-weight:600;
+                    "
+                  >
+                    Point of Contact
+                  </td>
+
+                  <td
+                    style="
+                      padding:14px 20px;
+                      border-bottom:1px solid #ece7df;
+                      font-size:14px;
+                      color:#4b5563;
+                    "
+                  >
+                    {{poc}}
+                  </td>
+                </tr>
+
+                <!-- Deadline -->
+                <tr>
+                  <td
+                    style="
+                      padding:14px 20px;
+                      background:#faf8f5;
+                      font-size:14px;
+                      color:#5A0F2E;
+                      font-weight:600;
+                    "
+                  >
+                    Response Deadline
+                  </td>
+
+                  <td
+                    style="
+                      padding:14px 20px;
+                      font-size:14px;
+                      color:#4b5563;
+                    "
+                  >
+                    {{response_deadline}}
+                  </td>
+                </tr>
+
+              </table>
+
+              <!-- Next Step Box -->
+              <div style="
+                background:#f8f7f4;
+                border-left:4px solid #5A0F2E;
+                padding:20px;
+                margin:24px 0;
+              ">
+
+                <div style="
+                  font-size:11px;
+                  letter-spacing:2px;
+                  color:#9ca3af;
+                  margin-bottom:10px;
+                ">
+                  NEXT STEPS
+                </div>
+
+                <p style="
+                  margin:0;
+                  color:#1a1a2e;
+                  font-size:14px;
+                ">
+                  Our HR team will shortly contact you regarding onboarding
+                  formalities, documentation, and offer details.
+                </p>
+
+              </div>
+
+              <!-- Button -->
+              <table cellpadding="0" cellspacing="0" border="0" align="center">
+                <tr>
+                  <td
+                    align="center"
+                    bgcolor="#5A0F2E"
+                    style="border-radius:4px;"
+                  >
+
+                    
+
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Footer Text -->
+              <p style="
+                font-size:14px;
+                color:#6b7280;
+                line-height:1.6;
+                margin-top:30px;
+              ">
+                We are excited about the opportunity to have you join our team
+                and contribute to our continued success.
+              </p>
+
+            </td>
+          </tr>
+
+          <!-- Signature -->
+          <tr>
+            <td style="padding:10px 36px;">
+
+              <p style="
+                margin:0;
+                color:#5A0F2E;
+                font-size:14px;
+              ">
+                Regards,<br>
+
+                <strong>HR Team</strong><br>
+
+                Bheema Infotech Pvt Ltd.
+              </p>
+
+            </td>
+          </tr>
+
+          <!-- Cover Image -->
+          <tr>
+            <td align="center">
+
+              <img
+                src="https://res.cloudinary.com/dnmleleho/image/upload/v1777628832/download_uclnpm.jpg"
+                alt="cover"
+                width="620"
+                style="
+                  width:100%;
+                  max-width:620px;
+                  display:block;
+                "
+              >
+
+            </td>
+          </tr>
+
+        </table>
+
+      </td>
+    </tr>
+
+  </table>
+
+</body>
+
+</html>

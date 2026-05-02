@@ -1,4 +1,4 @@
-import { User } from "./auth.types.ts";
+import { User } from "../modules/auth/auth.types.ts";
 
 declare global {
   namespace Express {

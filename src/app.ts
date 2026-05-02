@@ -2,11 +2,11 @@ import express, { Request, Response } from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 
-import authRouter from "./routes/auth.route.js";
-import adminRouter from "./routes/admin.route.js";
-import hrRouter from "./routes/hr.route.js";
-import employeeRouter from "./routes/employee.route.js";
-import sharedRouter from "./routes/shared.route.js";
+import authRouter from "./modules/auth/auth.route.js";
+import adminRouter from "./modules/admin/admin.route.js";
+import hrRouter from "./modules/hr/hr.route.js";
+import employeeRouter from "./modules/employee/employee.route.js";
+import sharedRouter from "./modules/shared/shared.route.js";
 
 const app = express();
 

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Interview Rescheduled</title>
+</head>
+
+<body style="background:#f0ebe3;font-family:'DM Sans',sans-serif;margin:0;padding:40px 0;">
+
+<div style="max-width:620px;margin:auto;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,0.08);">
+
+  <!-- Header -->
+  <div style="padding:20px 36px;border-bottom:1px solid #f0ebe3;display:flex;justify-content:space-between;">
+    
+    <img
+      src="https://res.cloudinary.com/dnmleleho/image/upload/v1777628309/logo01_nba7cy.png"
+      style="height:40px;width:90px;"
+    >
+
+    <div style="font-size:12px;color:#9ca3af;">
+      Schedule Update
+    </div>
+
+  </div>
+
+  <!-- Body -->
+  <div style="padding:36px;">
+
+    <h2 style="font-family:'DM Serif Display',serif;color:#1a1a2e;">
+      Dear {{candidate_name}},
+    </h2>
+
+    <div style="
+      background:#fff7f9;
+      border:1px solid #fecdd3;
+      padding:20px;
+      margin:24px 0;
+    ">
+
+      <p style="margin:0;color:#9f1239;font-size:14px;line-height:1.7;">
+        {{reason}}
+      </p>
+
+    </div>
+
+    <p style="font-size:15px;color:#4b5563;line-height:1.7;">
+      Your interview for the
+      <strong>{{job_title}}</strong> role has been rescheduled.
+    </p>
+
+    <!-- Table -->
+    <table
+      width="100%"
+      cellpadding="0"
+      cellspacing="0"
+      border="0"
+      style="
+        margin:28px 0;
+        border:1px solid #ece7df;
+        border-collapse:collapse;
+      "
+    >
+
+      <tr>
+        <td colspan="2"
+          style="
+            background:#9f1239;
+            color:#fff;
+            padding:14px 20px;
+            font-size:13px;
+          "
+        >
+          Updated Interview Schedule
+        </td>
+      </tr>
+
+      <tr>
+        <td style="padding:14px 20px;background:#faf8f5;font-weight:600;">
+          New Date
+        </td>
+        <td style="padding:14px 20px;">
+          {{new_date}}
+        </td>
+      </tr>
+
+      <tr>
+        <td style="padding:14px 20px;background:#faf8f5;font-weight:600;">
+          New Time
+        </td>
+        <td style="padding:14px 20px;">
+          {{new_time}}
+        </td>
+      </tr>
+
+      <tr>
+        <td style="padding:14px 20px;background:#faf8f5;font-weight:600;">
+          Duration
+        </td>
+        <td style="padding:14px 20px;">
+          {{duration_minutes}} Minutes
+        </td>
+      </tr>
+
+      <tr>
+        <td style="padding:14px 20px;background:#faf8f5;font-weight:600;">
+          Mode
+        </td>
+        <td style="padding:14px 20px;">
+          {{interview_mode}}
+        </td>
+      </tr>
+
+      <tr>
+        <td style="padding:14px 20px;background:#faf8f5;font-weight:600;">
+          Instructions
+        </td>
+        <td style="padding:14px 20px;">
+          {{instructions}}
+        </td>
+      </tr>
+
+      <tr>
+        <td style="padding:14px 20px;background:#faf8f5;font-weight:600;">
+          Confirmation Deadline
+        </td>
+        <td style="padding:14px 20px;">
+          {{confirmation_deadline}}
+        </td>
+      </tr>
+
+    </table>
+
+    {{meeting_link_section}}
+
+  </div>
+
+  <!-- Footer -->
+  <div style="padding:10px 36px;">
+
+    <p style="margin:0;color:#5A0F2E;font-size:14px;">
+      Regards,<br>
+      <strong>HR Team</strong><br>
+      Bheema Infotech Pvt Ltd.
+    </p>
+
+  </div>
+
+  <div>
+    <img
+      src="https://res.cloudinary.com/dnmleleho/image/upload/v1777628832/download_uclnpm.jpg"
+      alt="cover"
+      style="width:100%;display:block;"
+    >
+  </div>
+
+</div>
+
+</body>
+</html>
