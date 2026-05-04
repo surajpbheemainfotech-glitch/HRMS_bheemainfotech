@@ -1,4 +1,4 @@
-import sql from "../config/database.config.js";
+import sql from "../../config/database.config.js";
 
 export const autoCheckIn = async (employee_id: number, ip: string) => {
   const today = new Date().toLocaleDateString("en-CA", {

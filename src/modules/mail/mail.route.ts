@@ -6,7 +6,6 @@ import { checkRole } from '../../middlewares/checkrole.middleware.js'
 const mailRouter = express.Router()
 mailRouter.use(authorization, checkRole(["hr", "admin"]))
 
-mailRouter.post("/mail", sendMails)
-
+mailRouter.post("/send", sendMails)
 
 export default mailRouter

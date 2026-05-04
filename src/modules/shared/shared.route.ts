@@ -9,8 +9,8 @@ import {
     getAnnouncements,
     getCompanyPolicies,
     getDepartments,
-    getEmployeeDailyTask
-} from '../controller/core.controller.js'
+    getEmployeeDailyTask,
+} from './core.controller.js'
 
 
 

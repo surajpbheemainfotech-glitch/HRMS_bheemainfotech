@@ -1,11 +1,13 @@
-export type MailAttachment = {
-  filename: string;
-  path: string;
-};
+export interface Attachment {
+  filename: string
+  content: string
+  encoding: string
+  contentType: string
+}
 
-export type SendMailProps = {
-  to: string;
-  subject: string;
-  html: string;
-  attachments?: MailAttachment[];
-};
+export interface SendMailProps {
+  to: string
+  subject: string
+  html: string
+  attachments?: Attachment[]
+}

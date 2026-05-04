@@ -129,7 +129,7 @@ export const getLeaveSummary = async (req: Request, res: Response) => {
 
     const employee_id = employeeData[0].employee_id;
 
-   const summary = await sql`
+    const summary = await sql`
   SELECT 
     lt.leave_type_id,
     lt.name as leave_type,
@@ -158,7 +158,7 @@ export const getLeaveSummary = async (req: Request, res: Response) => {
     GROUP BY leave_type_id
   ) l 
     ON lt.leave_type_id = l.leave_type_id
-`;  
+`;
 
     return ApiResponse.success(res, "Leave summary fetched", {
       data: summary
@@ -177,9 +177,9 @@ export const createRequest = async (req: Request, res: Response) => {
     if (!user_id) {
       return ApiResponse.error(res, "Unauthorized", 401);
     }
- // type = requirement, feedback, complaint
+    // type = requirement, feedback, complaint
     const body = validateFields(req.body, [
-      "type","title", "description"
+      "type", "title", "description"
     ])
 
     if (body.error) {
@@ -216,12 +216,12 @@ export const createRequest = async (req: Request, res: Response) => {
 export const createDailyTask = async (req: Request, res: Response) => {
   try {
     const user_id = req.user?.user_id;
-     console.log(req.body)
+    console.log(req.body)
     if (!user_id) {
       return ApiResponse.error(res, "Unauthorized", 401);
     }
 
-    const body = validateFields(req.body, ["project_name","task_title","description"])
+    const body = validateFields(req.body, ["project_name", "task_title", "description"])
 
     if (body.error) {
       return ApiResponse.error(res, body.error, 400);
@@ -292,3 +292,47 @@ export const getAttendance = async (req: Request, res: Response) => {
     return ApiResponse.error(res, "Server error", 500);
   }
 };
+
+export const getTeamDetails = async (req: Request, res: Response) => {
+  const user_id = req.user?.user_id;
+
+  if (!user_id) {
+    return ApiResponse.error(res, "Unauthorized", 401);
+  }
+  try {
+
+    const user = await sql`
+            SELECT employee_id
+            FROM users
+            WHERE user_id = ${user_id}
+            LIMIT 1
+        `;
+
+    if (!user.length || !user[0].employee_id) {
+      return ApiResponse.error(res, "Employee not linked with user", 404);
+    }
+    const employee_id = user[0].employee_id;
+
+    const teams = await sql`
+            SELECT
+                tm.team_member_id, tm.role, tm.joined_at,
+                tm.left_at, tm.status AS member_status,
+
+                t.team_id, t.team_name, t.project_name,
+                t.description, t.start_date, t.end_date,
+                t.status AS team_status
+
+            FROM team_members tm
+
+            INNER JOIN teams t
+            ON t.team_id = tm.team_id
+
+            WHERE tm.employee_id = ${employee_id}
+            AND tm.status = 'Active'
+        `;
+    return ApiResponse.success(res, "Teams fetched successfully", teams, 200);
+  } catch (error) {
+    console.error(error);
+    return ApiResponse.error(res, "Something went wrong", 500);
+  }
+}
