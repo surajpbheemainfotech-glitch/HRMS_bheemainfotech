@@ -9,6 +9,7 @@ import employeeRouter from "./modules/employee/employee.route.js";
 import sharedRouter from "./modules/shared/shared.route.js";
 import mailRouter from "./modules/mail/mail.route.js";
 import jobRouter from "./modules/job/job.route.js";
+import payrollRouter from "./modules/payroll/payroll.route.js";
 
 const app = express();
 
@@ -58,5 +59,6 @@ app.use("/api/employee", employeeRouter);
 app.use("/api/core", sharedRouter)
 app.use("/api/mail", mailRouter)
 app.use("/api/job", jobRouter)
+app.use("/api/payroll", payrollRouter)
 
 export default app;

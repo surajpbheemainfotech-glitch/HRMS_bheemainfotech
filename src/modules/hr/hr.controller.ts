@@ -392,6 +392,29 @@ export const getBirthdays = async (req: Request, res: Response) => {
   }
 }
 
+export const getapplicants = async (req : Request, res : Response) => {
+  const Access_id = req.user?.user_id;
+
+    if (!Access_id) {
+      return ApiResponse.error(res, "Access denied", 400)
+    }
+
+    try {
+
+      const applicants = await sql
+      `SELECT
+      application_id, application_type, full_name, email, phone,
+      current_company, experience, expected_salary, notice_period,
+       resume_url, cover_letter, created_at AS applied_at
+       FROM job_applications` ;
+
+       return ApiResponse.success(res, applicants, 200)
+      
+    } catch (error) {
+      return ApiResponse.error(res, "Internal server error", 500)
+    }
+}
+
 export const scheduleInterview = async (req: Request, res: Response) => {
   try {
     const body = validateFields(req.body, [

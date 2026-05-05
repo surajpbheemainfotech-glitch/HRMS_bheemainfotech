@@ -8,6 +8,7 @@ import {
     finalizeInterview,
     getAllInterviews,
     getAllRequests,
+    getapplicants,
     getBirthdays,
     getDashboardSummary,
     getPendingLeaveRequests,
@@ -18,11 +19,13 @@ import {
     uploadEmployeeDocument
 } from './hr.controller.js'
 import mailRouter from '../mail/mail.route.js'
-console.log("route loaded")
+
 
 const hrRouter = express.Router()
+
 hrRouter.use(authorization, checkRole(["hr"]))
 hrRouter.use("/mail", mailRouter)
+
 const uploadDocs = createDocumentUpload("Employees_docs")
 
 hrRouter.post("/add_employee",addEmployee)
@@ -35,6 +38,7 @@ hrRouter.get("/birthdays",getBirthdays)
 hrRouter.get("/get_leave_request",getPendingLeaveRequests)
 hrRouter.get("/emp_reqs",getAllRequests)
 hrRouter.get("/interviews", getAllInterviews)
+hrRouter.get("/applicants", getapplicants)
 
 hrRouter.patch("/update_leave_status/:leave_id",updateLeaveStatus)
 hrRouter.patch("/update_emp_request/:request_id",updateRequestStatus)

@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { ApiResponse, createAuditLog, validateFields } from "../mail/index.js";
 import sql from "../../config/database.config.js";
+import cloudinary from "../../config/cloud.config.js";
 
 export const postJobs = async (req: Request, res: Response) => {
   const Access_id = req.user?.user_id;
@@ -47,6 +48,7 @@ export const postJobs = async (req: Request, res: Response) => {
     return ApiResponse.success(res, "Job posted successfully .", { job }, 200)
 
   } catch (error) {
+    console.log(error)
     return ApiResponse.error(res, "Internal server error", 500)
   }
 }
@@ -153,5 +155,50 @@ export const getSinglePublicJob = async ( req : Request,  res : Response ) => {
       message: "Internal server error",
       data: null,
     })
+  }
+}
+
+export const applyJob = async (req :Request, res : Response) => {
+  const job_id = req.params.job_id
+  const body = validateFields(req.body,[
+     "application_type", "full_name", "email", "phone", "current_company", 
+      "experience", "expected_salary", "notice_period", "resume_url", "cover_letter"
+    ])
+
+    if(body.error){
+      return ApiResponse.error(res, body.error, 400)
+    }
+
+  try {
+    const data = body.data
+
+    const application = await sql
+    `INSERT INTO job_applications (
+    application_type, full_name, email, phone, current_company, experience,
+     expected_salary, notice_period, resume_url, cover_letter, job_id
+     ) VALUES (
+      ${data.application_type},${data.full_name}, ${data.email}, ${data.phone},
+       ${data.current_company}, ${data.experience}, ${data.expected_salary},
+       ${data.notice_period}, ${data.resume_url}, ${data.cover_letter}, ${job_id}
+       ) 
+       RETURNING application_id`;
+
+       return ApiResponse.success(res, "Applied successfully .", application, 200)
+    
+  } catch (error) {
+    console.log(error)
+    return ApiResponse.error(res, "Internal server error.", 500)
+  }
+}
+
+export const deleteFile = async (req :Request, res : Response) => {
+  try {
+    const { public_id } = req.body;
+
+    const result = await cloudinary.uploader.destroy(public_id);
+
+   return ApiResponse.success(res,"cleaned", result, 200)
+  } catch (error) {
+    return ApiResponse.error(res, "Internal server error", 500)
   }
 }
