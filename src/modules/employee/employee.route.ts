@@ -13,7 +13,7 @@ import {
 
 
 const employeeRouter = express.Router()
-employeeRouter.use(authorization, checkRole(["employee"]));
+employeeRouter.use(authorization, checkRole(["employee","intern"]));
 
 
 employeeRouter.post("/apply_leave",applyLeave)

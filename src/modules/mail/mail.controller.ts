@@ -9,7 +9,7 @@ import {
 } from "./index.js";
 
 export const sendMails = async (req: Request, res: Response) => {
-
+      
     const Access_key = req.user?.user_id;
 
     if (!Access_key) {

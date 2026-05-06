@@ -18,7 +18,7 @@ export const addEmployee = async (req: Request, res: Response) => {
 
     const result = validateFields(req.body,
       [
-        "first_name", "last_name", "email", "phone", "password", "hire_date",
+        "first_name", "last_name", "email", "phone", "password", "hire_date", "employee_type",
         "job_title", "department_id", "salary", "date_of_birth", "profile_image", "profile_public_key"
       ]);
 
@@ -55,8 +55,8 @@ export const addEmployee = async (req: Request, res: Response) => {
 
     const roleMap = await sql`
       SELECT role_id
-      FROM department_roles
-      WHERE department_id = ${data.department_id}
+      FROM roles
+      WHERE name = ${data.employee_type}
     `;
 
     if (roleMap.length === 0) {
@@ -134,7 +134,7 @@ export const updateRequestStatus = async (req: Request, res: Response) => {
     const userId = req.user?.user_id;
     const { request_id } = req.params;
 
-    if(!userId){
+    if (!userId) {
       return ApiResponse.error(res, "Acess denied", 401)
     }
 
@@ -156,7 +156,7 @@ export const updateRequestStatus = async (req: Request, res: Response) => {
       WHERE request_id = ${request_id}
       RETURNING *
     `;
-     
+
     await createAuditLog(userId, "UPDATED_EMPLOYEE_REQUEST", "employee_requests", Number(request_id))
     return ApiResponse.success(res, "Request updated", {
       request: updated[0]
@@ -272,7 +272,6 @@ export const updateLeaveStatus = async (req: Request, res: Response) => {
 
 export const getDashboardSummary = async (req: Request, res: Response) => {
   try {
-
     const [
       employeeRes,
       interviewRes,
@@ -283,7 +282,9 @@ export const getDashboardSummary = async (req: Request, res: Response) => {
       sql`
         SELECT COUNT(*)::int AS total
         FROM employees
-      `,
+        WHERE job_title != 'Super Admin'
+        AND job_title != 'Admin';
+        `,
 
       sql`
         SELECT 
@@ -294,13 +295,18 @@ export const getDashboardSummary = async (req: Request, res: Response) => {
       `,
 
       sql`
-        SELECT 
-          COUNT(*) FILTER (WHERE status = 'present')::int AS present,
-          COUNT(*) FILTER (WHERE status = 'absent')::int AS absent,
-          COUNT(*)::int AS total
-        FROM attendance
-        WHERE DATE(check_in) = CURRENT_DATE
-      `,
+          SELECT
+            COUNT(DISTINCT e.employee_id)::int                                    AS total,
+            COUNT(DISTINCT a.employee_id)::int                                    AS present,
+            (COUNT(DISTINCT e.employee_id) - COUNT(DISTINCT a.employee_id))::int  AS absent
+          FROM employees e
+          LEFT JOIN users u     ON u.employee_id = e.employee_id
+          LEFT JOIN roles r     ON r.role_id = u.role_id
+          LEFT JOIN attendance a
+          ON  a.employee_id = e.employee_id
+          AND DATE(a.check_in) = CURRENT_DATE
+          WHERE LOWER(r.name) NOT IN ('admin', 'super_admin')
+        `,
 
       sql`
         SELECT COUNT(*)::int AS total
@@ -315,17 +321,16 @@ export const getDashboardSummary = async (req: Request, res: Response) => {
       interviews: {
         scheduled: interviewRes[0]?.scheduled || 0,
         completed: interviewRes[0]?.completed || 0,
-        total: interviewRes[0]?.total || 0
+        total: interviewRes[0]?.total || 0,
       },
 
       attendance: {
         present: attendanceRes[0]?.present || 0,
         absent: attendanceRes[0]?.absent || 0,
-        total: attendanceRes[0]?.total || 0
+        total: attendanceRes[0]?.total || 0,
       },
 
-      requests: requestRes[0]?.total || 0
-
+      requests: requestRes[0]?.total || 0,
     }, 200)
 
   } catch (error) {
@@ -392,27 +397,27 @@ export const getBirthdays = async (req: Request, res: Response) => {
   }
 }
 
-export const getapplicants = async (req : Request, res : Response) => {
+export const getapplicants = async (req: Request, res: Response) => {
   const Access_id = req.user?.user_id;
 
-    if (!Access_id) {
-      return ApiResponse.error(res, "Access denied", 400)
-    }
+  if (!Access_id) {
+    return ApiResponse.error(res, "Access denied", 400)
+  }
 
-    try {
+  try {
 
-      const applicants = await sql
+    const applicants = await sql
       `SELECT
       application_id, application_type, full_name, email, phone,
       current_company, experience, expected_salary, notice_period,
        resume_url, cover_letter, created_at AS applied_at
        FROM job_applications` ;
 
-       return ApiResponse.success(res, applicants, 200)
-      
-    } catch (error) {
-      return ApiResponse.error(res, "Internal server error", 500)
-    }
+    return ApiResponse.success(res, applicants, 200)
+
+  } catch (error) {
+    return ApiResponse.error(res, "Internal server error", 500)
+  }
 }
 
 export const scheduleInterview = async (req: Request, res: Response) => {
@@ -453,7 +458,7 @@ export const scheduleInterview = async (req: Request, res: Response) => {
       )
       RETURNING interview_id
     `
-    
+
     return ApiResponse.success(
       res,
       "Interview scheduled successfully",
@@ -495,7 +500,7 @@ export const getAllInterviews = async (req: Request, res: Response) => {
 export const finalizeInterview = async (req: Request, res: Response) => {
   try {
     const { interview_id } = req.params
-console.log(req.body)
+    console.log(req.body)
     const body = validateFields(req.body, [
       "status",
       "started_at",

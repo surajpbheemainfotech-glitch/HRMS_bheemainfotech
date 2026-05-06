@@ -4,6 +4,7 @@ import ApiResponse from "../../utilis/apiResponse.js";
 import sql from "../../config/database.config.js";
 import bcrypt from "bcryptjs";
 import { createAuditLog } from "../../utilis/audit.logs.js";
+import { buildDateFilter } from "../../services/commonFilter.service.js";
 
 
 
@@ -169,7 +170,7 @@ export const createTeam = async (req: Request, res: Response) => {
       return ApiResponse.error(res, "Employee not found", 404);
     }
 
-   const team =  await sql
+    const team = await sql
       `INSERT INTO teams (
     team_name, project_name, team_lead_id, description, start_date, end_date
     )
@@ -227,7 +228,7 @@ export const addTeamMembers = async (req: Request, res: Response) => {
   }
 }
 
-export const addPolicy = async (req:Request, res : Response) => {
+export const addPolicy = async (req: Request, res: Response) => {
 
   const manager_id = req.user?.user_id;
 
@@ -237,7 +238,7 @@ export const addPolicy = async (req:Request, res : Response) => {
 
   const body = validateFields(req.body, ["policy_key", "policy_value", "description"])
 
-  if(body.error){
+  if (body.error) {
     return ApiResponse.error(res, body.error, 400)
   }
 
@@ -245,14 +246,55 @@ export const addPolicy = async (req:Request, res : Response) => {
 
     const data = body.data
 
-   const policy =  await sql`
+    const policy = await sql`
     INSERT INTO policies (policy_key, policy_value, description) VALUES (${data.policy_key}, ${data.policy_value}, ${data.description})
     RETURNING policy_id` ;
 
-   return ApiResponse.success(res, "Policy publised successfully .",policy[0], 200 )
-    
+    return ApiResponse.success(res, "Policy publised successfully .", policy[0], 200)
+
   } catch (error) {
     return ApiResponse.error(res, "Server error .", 500)
   }
 
+}
+
+export const getAuditLogs = async (req: any, res: any) => {
+  try {
+    const { filter, from, to } = req.query;
+
+    const dateFilter = buildDateFilter(
+      filter,
+      from,
+      to,
+      "created_at",
+      "l"
+    );
+
+    const result = await sql`
+  SELECT 
+    l.log_id, 
+    l.action, 
+    l.table_name, 
+    l.record_id, 
+    l.created_at,
+    u.email, 
+    e.first_name, 
+    e.last_name
+
+  FROM audit_logs l
+  LEFT JOIN users u ON u.user_id = l.user_id
+  LEFT JOIN employees e ON e.employee_id = u.employee_id
+
+  WHERE 1=1
+  ${dateFilter}
+
+  ORDER BY l.created_at DESC
+`;
+
+    return ApiResponse.success(res, "logs", { data: result }, 200)
+
+  } catch (err) {
+    console.error("Audit logs error:", err)
+    return ApiResponse.error(res, "Internal server error", 500)
+  }
 }
