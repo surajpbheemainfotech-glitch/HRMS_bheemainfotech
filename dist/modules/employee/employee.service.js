@@ -1,12 +1,6 @@
-"use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.getActiveEmployees = void 0;
-const database_config_js_1 = __importDefault(require("../../config/database.config.js"));
-const getActiveEmployees = async () => {
-    const employees = await (0, database_config_js_1.default) `
+import sql from "../../config/database.config.js";
+export const getActiveEmployees = async () => {
+    const employees = await sql `
         SELECT
             e.employee_id, e.first_name, e.last_name, e.salary,
             u.role_id,
@@ -27,4 +21,3 @@ const getActiveEmployees = async () => {
             )`;
     return employees;
 };
-exports.getActiveEmployees = getActiveEmployees;

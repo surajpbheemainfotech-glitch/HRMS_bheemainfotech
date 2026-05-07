@@ -1,9 +1,6 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.buildCandidateRejectedTemplate = exports.buildCandidateSelectedTemplate = void 0;
-const renderTemplate_js_1 = require("../renderer/renderTemplate.js");
-const buildCandidateSelectedTemplate = (data) => {
-    return (0, renderTemplate_js_1.renderTemplate)({
+import { renderTemplate } from "../renderer/renderTemplate.js";
+export const buildCandidateSelectedTemplate = (data) => {
+    return renderTemplate({
         templateName: "candidateSelected.html",
         variables: {
             candidate_name: data.candidate_name,
@@ -16,9 +13,8 @@ const buildCandidateSelectedTemplate = (data) => {
         },
     });
 };
-exports.buildCandidateSelectedTemplate = buildCandidateSelectedTemplate;
-const buildCandidateRejectedTemplate = (data) => {
-    return (0, renderTemplate_js_1.renderTemplate)({
+export const buildCandidateRejectedTemplate = (data) => {
+    return renderTemplate({
         templateName: "candidateRejected.html",
         variables: {
             candidate_name: data.candidate_name,
@@ -27,4 +23,3 @@ const buildCandidateRejectedTemplate = (data) => {
         },
     });
 };
-exports.buildCandidateRejectedTemplate = buildCandidateRejectedTemplate;

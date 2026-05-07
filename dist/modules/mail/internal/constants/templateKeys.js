@@ -1,7 +1,4 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.mail_constant_keys = void 0;
-exports.mail_constant_keys = {
+export const mail_constant_keys = {
     // Interview
     INTERVIEW_INVITATION: 'INTERVIEW_INVITATION',
     INTERVIEW_RESCHEDULED: 'INTERVIEW_RESCHEDULED',

@@ -1,7 +1,4 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.validateFields = void 0;
-const validateFields = (data, fields) => {
+export const validateFields = (data, fields) => {
     const missing = [];
     const cleaned = {};
     for (const field of fields) {
@@ -17,4 +14,3 @@ const validateFields = (data, fields) => {
     }
     return { error: null, data: cleaned };
 };
-exports.validateFields = validateFields;

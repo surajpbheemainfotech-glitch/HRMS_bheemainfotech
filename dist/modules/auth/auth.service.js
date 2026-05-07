@@ -1,15 +1,9 @@
-"use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.autoCheckOut = exports.autoCheckIn = void 0;
-const database_config_js_1 = __importDefault(require("../../config/database.config.js"));
-const autoCheckIn = async (employee_id, ip) => {
+import sql from "../../config/database.config.js";
+export const autoCheckIn = async (employee_id, ip) => {
     const today = new Date().toLocaleDateString("en-CA", {
         timeZone: "Asia/Kolkata",
     });
-    const result = await (0, database_config_js_1.default) `
+    const result = await sql `
     INSERT INTO attendance (
       employee_id,
       attendance_date,
@@ -33,12 +27,11 @@ const autoCheckIn = async (employee_id, ip) => {
   `;
     return result[0].check_in;
 };
-exports.autoCheckIn = autoCheckIn;
-const autoCheckOut = async (employee_id, ip, totalHoursDecimal) => {
+export const autoCheckOut = async (employee_id, ip, totalHoursDecimal) => {
     const today = new Date().toLocaleDateString("en-CA", {
         timeZone: "Asia/Kolkata",
     });
-    const result = await (0, database_config_js_1.default) `
+    const result = await sql `
     UPDATE attendance
     SET
       check_out = NOW() AT TIME ZONE 'Asia/Kolkata',
@@ -54,4 +47,3 @@ const autoCheckOut = async (employee_id, ip, totalHoursDecimal) => {
     }
     return result[0];
 };
-exports.autoCheckOut = autoCheckOut;

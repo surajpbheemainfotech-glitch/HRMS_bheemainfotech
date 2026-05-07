@@ -1,9 +1,6 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.buildGeneralEmployeeNotificationTemplate = void 0;
-const renderTemplate_js_1 = require("../renderer/renderTemplate.js");
-const buildGeneralEmployeeNotificationTemplate = (data) => {
-    return (0, renderTemplate_js_1.renderTemplate)({
+import { renderTemplate } from "../renderer/renderTemplate.js";
+export const buildGeneralEmployeeNotificationTemplate = (data) => {
+    return renderTemplate({
         templateName: "generalEmployeeNotification.html",
         variables: {
             employee_id: data.employee_id,
@@ -20,4 +17,3 @@ const buildGeneralEmployeeNotificationTemplate = (data) => {
         },
     });
 };
-exports.buildGeneralEmployeeNotificationTemplate = buildGeneralEmployeeNotificationTemplate;

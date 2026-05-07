@@ -1,21 +1,15 @@
-"use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteFile = exports.getEmployeeDailyTask = exports.getCompanyPolicies = exports.getAllEmployeesAttendance = exports.getAllEmployees = exports.getAllLeavesForHR = exports.getDepartments = exports.getAnnouncements = void 0;
-const database_config_js_1 = __importDefault(require("../../config/database.config.js"));
-const commonFilter_service_js_1 = require("../../services/commonFilter.service.js");
-const apiResponse_js_1 = __importDefault(require("../../utilis/apiResponse.js"));
-const validateFields_js_1 = require("../../utilis/validateFields.js");
-const cloud_config_js_1 = __importDefault(require("../../config/cloud.config.js"));
-const getAnnouncements = async (req, res) => {
+import sql from "../../config/database.config.js";
+import { buildDateFilter } from "../../services/commonFilter.service.js";
+import ApiResponse from "../../utilis/apiResponse.js";
+import { validateFields } from "../../utilis/validateFields.js";
+import cloudinary from "../../config/cloud.config.js";
+export const getAnnouncements = async (req, res) => {
     try {
         const userId = req.user?.user_id;
         if (!userId) {
-            return apiResponse_js_1.default.error(res, "Unauthorized", 401);
+            return ApiResponse.error(res, "Unauthorized", 401);
         }
-        const userRoleRes = await (0, database_config_js_1.default) `
+        const userRoleRes = await sql `
       SELECT r.name AS role
       FROM users u
       JOIN roles r ON u.role_id = r.role_id
@@ -24,7 +18,7 @@ const getAnnouncements = async (req, res) => {
         const role = userRoleRes[0]?.role?.toLowerCase();
         let announcements;
         if (role === "hr") {
-            announcements = await (0, database_config_js_1.default) `
+            announcements = await sql `
         SELECT *
         FROM announcements
         WHERE is_active = TRUE
@@ -32,7 +26,7 @@ const getAnnouncements = async (req, res) => {
       `;
         }
         else {
-            announcements = await (0, database_config_js_1.default) `
+            announcements = await sql `
         SELECT *
         FROM announcements
         WHERE is_active = TRUE
@@ -44,31 +38,29 @@ const getAnnouncements = async (req, res) => {
         ORDER BY created_at DESC
       `;
         }
-        return apiResponse_js_1.default.success(res, "Announcements fetched", {
+        return ApiResponse.success(res, "Announcements fetched", {
             announcements
         });
     }
     catch (error) {
-        return apiResponse_js_1.default.error(res, "Server error", 500);
+        return ApiResponse.error(res, "Server error", 500);
     }
 };
-exports.getAnnouncements = getAnnouncements;
-const getDepartments = async (req, res) => {
+export const getDepartments = async (req, res) => {
     try {
-        const departments = await (0, database_config_js_1.default) `SELECT * FROM departments `;
+        const departments = await sql `SELECT * FROM departments `;
         if (departments.length === 0) {
-            return apiResponse_js_1.default.error(res, "Departments data not fetched .", 400);
+            return ApiResponse.error(res, "Departments data not fetched .", 400);
         }
-        return apiResponse_js_1.default.success(res, "All departments", { data: departments }, 200);
+        return ApiResponse.success(res, "All departments", { data: departments }, 200);
     }
     catch (error) {
-        return apiResponse_js_1.default.error(res, "Server error.", 500);
+        return ApiResponse.error(res, "Server error.", 500);
     }
 };
-exports.getDepartments = getDepartments;
-const getAllLeavesForHR = async (req, res) => {
+export const getAllLeavesForHR = async (req, res) => {
     try {
-        const result = await (0, database_config_js_1.default) `
+        const result = await sql `
   SELECT 
     l.leave_id, l.employee_id,
 
@@ -119,21 +111,20 @@ const getAllLeavesForHR = async (req, res) => {
             endDate: row.end_date,
             type: row.leave_type.toLowerCase(),
         }));
-        return apiResponse_js_1.default.success(res, "HR leaves fetched", { employees, leaves }, 200);
+        return ApiResponse.success(res, "HR leaves fetched", { employees, leaves }, 200);
     }
     catch (error) {
         console.error(error);
-        return apiResponse_js_1.default.error(res, "Server error", 500);
+        return ApiResponse.error(res, "Server error", 500);
     }
 };
-exports.getAllLeavesForHR = getAllLeavesForHR;
-const getAllEmployees = async (req, res) => {
+export const getAllEmployees = async (req, res) => {
     const access_id = req.user?.user_id;
     if (!access_id) {
-        return apiResponse_js_1.default.error(res, "Access denied.", 400);
+        return ApiResponse.error(res, "Access denied.", 400);
     }
     try {
-        const userData = await (0, database_config_js_1.default) `
+        const userData = await sql `
       SELECT r.name AS role
       FROM users u
       LEFT JOIN roles r ON u.role_id = r.role_id
@@ -142,18 +133,18 @@ const getAllEmployees = async (req, res) => {
     `;
         const role = userData[0]?.role;
         if (!role) {
-            return apiResponse_js_1.default.error(res, "Role not found", 403);
+            return ApiResponse.error(res, "Role not found", 403);
         }
-        let roleFilter = (0, database_config_js_1.default) ``;
+        let roleFilter = sql ``;
         if (role === "hr") {
-            roleFilter = (0, database_config_js_1.default) `
+            roleFilter = sql `
         WHERE r.name NOT IN ('admin', 'super_admin', 'hr')
       `;
         }
         if (role !== "admin" && role !== "super_admin" && role !== "hr") {
-            return apiResponse_js_1.default.error(res, "Unauthorized", 403);
+            return ApiResponse.error(res, "Unauthorized", 403);
         }
-        const employees = await (0, database_config_js_1.default) `
+        const employees = await sql `
       SELECT 
         e.employee_id, e.first_name, e.last_name, e.email,
         e.phone, e.job_title, e.salary, e.status, e.profile_image,
@@ -177,21 +168,20 @@ const getAllEmployees = async (req, res) => {
 
       ORDER BY e.employee_id DESC
     `;
-        return apiResponse_js_1.default.success(res, "Employees fetched successfully", employees);
+        return ApiResponse.success(res, "Employees fetched successfully", employees);
     }
     catch (error) {
-        return apiResponse_js_1.default.error(res, error.message || "Failed to fetch employees", 500);
+        return ApiResponse.error(res, error.message || "Failed to fetch employees", 500);
     }
 };
-exports.getAllEmployees = getAllEmployees;
-const getAllEmployeesAttendance = async (req, res) => {
+export const getAllEmployeesAttendance = async (req, res) => {
     const access_id = req.user?.user_id;
     if (!access_id) {
-        return apiResponse_js_1.default.error(res, "Access denied.", 400);
+        return ApiResponse.error(res, "Access denied.", 400);
     }
     try {
         const { employee_id, filter, from, to } = req.query;
-        const userData = await (0, database_config_js_1.default) `
+        const userData = await sql `
       SELECT r.name AS role
       FROM users u
       LEFT JOIN roles r ON u.role_id = r.role_id
@@ -200,24 +190,24 @@ const getAllEmployeesAttendance = async (req, res) => {
     `;
         const role = userData[0]?.role;
         if (!["admin", "super_admin", "hr"].includes(role)) {
-            return apiResponse_js_1.default.error(res, "Unauthorized", 403);
+            return ApiResponse.error(res, "Unauthorized", 403);
         }
-        const dateFilter = (0, commonFilter_service_js_1.buildDateFilter)(filter, from, to, "check_in", "a");
-        let roleFilter = (0, database_config_js_1.default) ``;
-        let roleFilterCTE = (0, database_config_js_1.default) ``;
+        const dateFilter = buildDateFilter(filter, from, to, "check_in", "a");
+        let roleFilter = sql ``;
+        let roleFilterCTE = sql ``;
         if (role === "admin") {
-            roleFilter = (0, database_config_js_1.default) `AND LOWER(r.name) NOT IN ('admin','super_admin')`;
-            roleFilterCTE = (0, database_config_js_1.default) `AND LOWER(r2.name) NOT IN ('admin','super_admin')`;
+            roleFilter = sql `AND LOWER(r.name) NOT IN ('admin','super_admin')`;
+            roleFilterCTE = sql `AND LOWER(r2.name) NOT IN ('admin','super_admin')`;
         }
         else if (role === "hr") {
-            roleFilter = (0, database_config_js_1.default) `AND LOWER(r.name) = 'employee'`;
-            roleFilterCTE = (0, database_config_js_1.default) `AND LOWER(r2.name) = 'employee'`;
+            roleFilter = sql `AND LOWER(r.name) = 'employee'`;
+            roleFilterCTE = sql `AND LOWER(r2.name) = 'employee'`;
         }
-        let employeeFilter = (0, database_config_js_1.default) `WHERE 1=1`;
+        let employeeFilter = sql `WHERE 1=1`;
         if (employee_id) {
-            employeeFilter = (0, database_config_js_1.default) `${employeeFilter} AND e.employee_id = ${employee_id}`;
+            employeeFilter = sql `${employeeFilter} AND e.employee_id = ${employee_id}`;
         }
-        const employeesAttendance = await (0, database_config_js_1.default) `
+        const employeesAttendance = await sql `
       SELECT DISTINCT ON (e.employee_id)
         e.employee_id,
         e.first_name,
@@ -238,7 +228,7 @@ const getAllEmployeesAttendance = async (req, res) => {
       ${roleFilter}
       ORDER BY e.employee_id, a.check_in DESC
     `;
-        const summaryData = await (0, database_config_js_1.default) `
+        const summaryData = await sql `
       SELECT 
         COUNT(DISTINCT e.employee_id) AS total,
         COUNT(DISTINCT a.employee_id) AS present
@@ -251,7 +241,7 @@ const getAllEmployeesAttendance = async (req, res) => {
       ${employeeFilter}
       ${roleFilter}
     `;
-        const trendData = await (0, database_config_js_1.default) `
+        const trendData = await sql `
   WITH employee_total AS (
     SELECT COUNT(DISTINCT e2.employee_id) AS total
     FROM employees e2
@@ -259,7 +249,7 @@ const getAllEmployeesAttendance = async (req, res) => {
     LEFT JOIN roles r2 ON r2.role_id = u2.role_id
     WHERE 1=1
     ${roleFilterCTE}
-    ${employee_id ? (0, database_config_js_1.default) `AND e2.employee_id = ${employee_id}` : (0, database_config_js_1.default) ``}
+    ${employee_id ? sql `AND e2.employee_id = ${employee_id}` : sql ``}
   )
   SELECT
     TO_CHAR(DATE(a.check_in), 'YYYY-MM-DD') AS date,
@@ -271,14 +261,14 @@ const getAllEmployeesAttendance = async (req, res) => {
   LEFT JOIN roles r     ON r.role_id = u.role_id
   WHERE a.check_in IS NOT NULL
   ${roleFilter}
-  ${employee_id ? (0, database_config_js_1.default) `AND a.employee_id = ${employee_id}` : (0, database_config_js_1.default) ``}
+  ${employee_id ? sql `AND a.employee_id = ${employee_id}` : sql ``}
   ${dateFilter}
   GROUP BY DATE(a.check_in)
   ORDER BY date ASC
 `;
         const total = Number(summaryData[0].total);
         const present = Number(summaryData[0].present);
-        return apiResponse_js_1.default.success(res, "Attendance fetched", {
+        return ApiResponse.success(res, "Attendance fetched", {
             attendance: employeesAttendance,
             summary: {
                 present,
@@ -293,35 +283,33 @@ const getAllEmployeesAttendance = async (req, res) => {
     }
     catch (error) {
         console.error(error);
-        return apiResponse_js_1.default.error(res, error.message || "Failed to fetch attendance", 500);
+        return ApiResponse.error(res, error.message || "Failed to fetch attendance", 500);
     }
 };
-exports.getAllEmployeesAttendance = getAllEmployeesAttendance;
-const getCompanyPolicies = async (req, res) => {
+export const getCompanyPolicies = async (req, res) => {
     const Access_id = req.user?.user_id;
     if (!Access_id) {
-        return apiResponse_js_1.default.error(res, "Access denied.", 400);
+        return ApiResponse.error(res, "Access denied.", 400);
     }
     try {
-        const policies = await (0, database_config_js_1.default) `SELECT  
+        const policies = await sql `SELECT  
       policy_id, policy_key, policy_value, description, is_active, created_at AS publised_at
        FROM policies`;
-        return apiResponse_js_1.default.success(res, "All policies", policies, 200);
+        return ApiResponse.success(res, "All policies", policies, 200);
     }
     catch (error) {
-        return apiResponse_js_1.default.error(res, "Internal server error .", 500);
+        return ApiResponse.error(res, "Internal server error .", 500);
     }
 };
-exports.getCompanyPolicies = getCompanyPolicies;
-const getEmployeeDailyTask = async (req, res) => {
+export const getEmployeeDailyTask = async (req, res) => {
     const manager_id = req.user?.user_id;
     if (!manager_id) {
-        return apiResponse_js_1.default.error(res, "Access denied.", 400);
+        return ApiResponse.error(res, "Access denied.", 400);
     }
     try {
-        const body = (0, validateFields_js_1.validateFields)(req.query, ["filter", "from", "to"]);
-        const condition = (0, commonFilter_service_js_1.buildDateFilter)(body.data?.filter || "today", body.data?.from, body.data?.to, "task_date");
-        const tasks = await (0, database_config_js_1.default) `
+        const body = validateFields(req.query, ["filter", "from", "to"]);
+        const condition = buildDateFilter(body.data?.filter || "today", body.data?.from, body.data?.to, "task_date");
+        const tasks = await sql `
       SELECT 
         et.task_id, et.employee_id, et.project_name,
         et.task_title, et.description, et.task_date,
@@ -333,22 +321,20 @@ const getEmployeeDailyTask = async (req, res) => {
       ${condition}
       ORDER BY et.task_date DESC
     `;
-        return apiResponse_js_1.default.success(res, "Tasks fetched successfully", tasks, 200);
+        return ApiResponse.success(res, "Tasks fetched successfully", tasks, 200);
     }
     catch (error) {
         console.error("getEmployeeDailyTask error:", error);
-        return apiResponse_js_1.default.error(res, "Failed to fetch tasks", 500);
+        return ApiResponse.error(res, "Failed to fetch tasks", 500);
     }
 };
-exports.getEmployeeDailyTask = getEmployeeDailyTask;
-const deleteFile = async (req, res) => {
+export const deleteFile = async (req, res) => {
     try {
         const { public_id } = req.body;
-        const result = await cloud_config_js_1.default.uploader.destroy(public_id);
-        return apiResponse_js_1.default.success(res, "cleaned", result, 200);
+        const result = await cloudinary.uploader.destroy(public_id);
+        return ApiResponse.success(res, "cleaned", result, 200);
     }
     catch (error) {
-        return apiResponse_js_1.default.error(res, "Internal server error", 500);
+        return ApiResponse.error(res, "Internal server error", 500);
     }
 };
-exports.deleteFile = deleteFile;

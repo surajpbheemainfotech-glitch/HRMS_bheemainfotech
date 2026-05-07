@@ -1,9 +1,6 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.sendJoiningInstructionsMail = exports.sendOfferLetterMail = void 0;
-const processing_buiding_js_1 = require("../../internal/builders/processing.buiding.js");
-const sendOfferLetterMail = async (data) => {
-    const html = (0, processing_buiding_js_1.buildOfferLetterTemplate)({
+import { buildOfferLetterTemplate, buildJoiningInstructionsTemplate, } from "../../internal/builders/processing.buiding.js";
+export const sendOfferLetterMail = async (data) => {
+    const html = buildOfferLetterTemplate({
         candidate_name: data.candidate_name,
         job_title: data.job_title,
         department: data.department,
@@ -20,9 +17,8 @@ const sendOfferLetterMail = async (data) => {
     });
     return html;
 };
-exports.sendOfferLetterMail = sendOfferLetterMail;
-const sendJoiningInstructionsMail = async (data) => {
-    const html = (0, processing_buiding_js_1.buildJoiningInstructionsTemplate)({
+export const sendJoiningInstructionsMail = async (data) => {
+    const html = buildJoiningInstructionsTemplate({
         company_name: data.company_name,
         employee_id: data.employee_id,
         job_designation: data.job_designation,
@@ -38,4 +34,3 @@ const sendJoiningInstructionsMail = async (data) => {
     });
     return html;
 };
-exports.sendJoiningInstructionsMail = sendJoiningInstructionsMail;

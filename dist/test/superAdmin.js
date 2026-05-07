@@ -1,7 +1,4 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.getDummyEmployees = exports.getDummyEmployeesAttendance = void 0;
-const getDummyEmployeesAttendance = async (req, res) => {
+export const getDummyEmployeesAttendance = async (req, res) => {
     try {
         const { filter, from, to, employee_id } = req.query;
         const EMPLOYEE_COUNT = 10;
@@ -112,8 +109,7 @@ const getDummyEmployeesAttendance = async (req, res) => {
         });
     }
 };
-exports.getDummyEmployeesAttendance = getDummyEmployeesAttendance;
-const getDummyEmployees = async (req, res) => {
+export const getDummyEmployees = async (req, res) => {
     try {
         // 🔹 Step 1: Create dummy attendance first (same idea as previous API)
         const baseEmployees = Array.from({ length: 10 }, (_, i) => ({
@@ -166,4 +162,3 @@ const getDummyEmployees = async (req, res) => {
         });
     }
 };
-exports.getDummyEmployees = getDummyEmployees;

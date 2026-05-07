@@ -1,12 +1,6 @@
-"use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.createDocumentUpload = exports.createImageUpload = void 0;
-const multer_1 = __importDefault(require("multer"));
-const multer_storage_cloudinary_1 = __importDefault(require("multer-storage-cloudinary"));
-const cloud_config_js_1 = __importDefault(require("../config/cloud.config.js"));
+import multer from "multer";
+import CloudinaryStorage from "multer-storage-cloudinary";
+import cloudinary from "../config/cloud.config.js";
 const imageFilter = (req, file, cb) => {
     const allowedTypes = ["image/jpeg", "image/png", "image/jpg", "image/webp"];
     if (allowedTypes.includes(file.mimetype)) {
@@ -30,9 +24,9 @@ const documentFilter = (req, file, cb) => {
         cb(new Error("Only PDF and text files allowed"), false);
     }
 };
-const createImageUpload = (folderName) => {
-    const storage = new multer_storage_cloudinary_1.default({
-        cloudinary: cloud_config_js_1.default,
+export const createImageUpload = (folderName) => {
+    const storage = new CloudinaryStorage({
+        cloudinary,
         params: async (req, file) => {
             let baseName = file.originalname
                 .replace(/\.[^/.]+$/, "")
@@ -50,16 +44,15 @@ const createImageUpload = (folderName) => {
             };
         },
     });
-    return (0, multer_1.default)({
+    return multer({
         storage,
         fileFilter: imageFilter,
         limits: { fileSize: 5 * 1024 * 1024 } // 5MB
     });
 };
-exports.createImageUpload = createImageUpload;
-const createDocumentUpload = (folderName) => {
-    const storage = new multer_storage_cloudinary_1.default({
-        cloudinary: cloud_config_js_1.default,
+export const createDocumentUpload = (folderName) => {
+    const storage = new CloudinaryStorage({
+        cloudinary,
         params: async (req, file) => {
             let baseName = file.originalname
                 .replace(/\.[^/.]+$/, "")
@@ -77,10 +70,9 @@ const createDocumentUpload = (folderName) => {
             };
         },
     });
-    return (0, multer_1.default)({
+    return multer({
         storage,
         fileFilter: documentFilter,
         limits: { fileSize: 10 * 1024 * 1024 } // 10MB
     });
 };
-exports.createDocumentUpload = createDocumentUpload;

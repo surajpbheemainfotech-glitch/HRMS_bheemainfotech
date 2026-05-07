@@ -1,10 +1,7 @@
-"use strict";
 // src/services/mail/builders/offerLetter.builder.ts
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.buildJoiningInstructionsTemplate = exports.buildOfferLetterTemplate = void 0;
-const renderTemplate_js_1 = require("../renderer/renderTemplate.js");
-const buildOfferLetterTemplate = (data) => {
-    return (0, renderTemplate_js_1.renderTemplate)({
+import { renderTemplate } from "../renderer/renderTemplate.js";
+export const buildOfferLetterTemplate = (data) => {
+    return renderTemplate({
         templateName: "offerLetter.html",
         variables: {
             candidate_name: data.candidate_name,
@@ -23,9 +20,8 @@ const buildOfferLetterTemplate = (data) => {
         },
     });
 };
-exports.buildOfferLetterTemplate = buildOfferLetterTemplate;
-const buildJoiningInstructionsTemplate = (data) => {
-    return (0, renderTemplate_js_1.renderTemplate)({
+export const buildJoiningInstructionsTemplate = (data) => {
+    return renderTemplate({
         templateName: "joiningInstructions.html",
         variables: {
             company_name: data.company_name,
@@ -43,4 +39,3 @@ const buildJoiningInstructionsTemplate = (data) => {
         },
     });
 };
-exports.buildJoiningInstructionsTemplate = buildJoiningInstructionsTemplate;

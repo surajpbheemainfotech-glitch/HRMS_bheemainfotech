@@ -1,9 +1,6 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.buildInterviewRescheduledTemplate = exports.buildNextRoundInvitationTemplate = exports.buildInterviewInvitationTemplate = void 0;
-const renderTemplate_js_1 = require("../renderer/renderTemplate.js");
-const buildInterviewInvitationTemplate = (data) => {
-    return (0, renderTemplate_js_1.renderTemplate)({
+import { renderTemplate } from "../renderer/renderTemplate.js";
+export const buildInterviewInvitationTemplate = (data) => {
+    return renderTemplate({
         templateName: "interviewInvitation.html",
         variables: {
             candidate_name: data.candidate_name,
@@ -24,9 +21,8 @@ const buildInterviewInvitationTemplate = (data) => {
         },
     });
 };
-exports.buildInterviewInvitationTemplate = buildInterviewInvitationTemplate;
-const buildNextRoundInvitationTemplate = (data) => {
-    return (0, renderTemplate_js_1.renderTemplate)({
+export const buildNextRoundInvitationTemplate = (data) => {
+    return renderTemplate({
         templateName: "nextRoundInvitation.html",
         variables: {
             position: data.position,
@@ -44,9 +40,8 @@ const buildNextRoundInvitationTemplate = (data) => {
         },
     });
 };
-exports.buildNextRoundInvitationTemplate = buildNextRoundInvitationTemplate;
-const buildInterviewRescheduledTemplate = (data) => {
-    return (0, renderTemplate_js_1.renderTemplate)({
+export const buildInterviewRescheduledTemplate = (data) => {
+    return renderTemplate({
         templateName: "interviewRescheduled.html",
         variables: {
             candidate_name: data.candidate_name,
@@ -61,4 +56,3 @@ const buildInterviewRescheduledTemplate = (data) => {
         },
     });
 };
-exports.buildInterviewRescheduledTemplate = buildInterviewRescheduledTemplate;

@@ -1,14 +1,8 @@
-"use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.generatePayroll = void 0;
-const database_config_js_1 = __importDefault(require("../../config/database.config.js"));
-const employee_service_js_1 = require("../employee/employee.service.js");
+import sql from "../../config/database.config.js";
+import { getActiveEmployees } from "../employee/employee.service.js";
 const fetchPolicies = async () => {
     try {
-        const rows = await (0, database_config_js_1.default) `
+        const rows = await sql `
         SELECT
             policy_key,
             policy_value
@@ -32,7 +26,7 @@ const fetchPolicies = async () => {
     }
 };
 const fetchYearlyLeavesByEmployee = async (employeeId) => {
-    const result = await (0, database_config_js_1.default) `
+    const result = await sql `
 
         SELECT
             COALESCE(
@@ -47,9 +41,9 @@ const fetchYearlyLeavesByEmployee = async (employeeId) => {
     `;
     return Number(result[0]?.yearly_leaves || 0);
 };
-const generatePayroll = async () => {
+export const generatePayroll = async () => {
     const policies = await fetchPolicies();
-    const employees = await (0, employee_service_js_1.getActiveEmployees)();
+    const employees = await getActiveEmployees();
     const totalAllowedLeaves = policies.paidLeaves + policies.casualLeaves;
     for (const employee of employees) {
         const yearlyLeaves = await fetchYearlyLeavesByEmployee(employee.employee_id);
@@ -58,7 +52,7 @@ const generatePayroll = async () => {
         const leaveDeduction = unpaidLeaves * (Number(employee.salary) / 30);
         const totalDeductions = pfDeduction + leaveDeduction;
         const netSalary = Number(employee.salary) - totalDeductions;
-        await (0, database_config_js_1.default) `
+        await sql `
             INSERT INTO payroll (
                 employee_id, month, year, base_salary, bonus, deductions,net_salary
             )
@@ -79,4 +73,3 @@ const generatePayroll = async () => {
         message: 'Payroll generated successfully'
     };
 };
-exports.generatePayroll = generatePayroll;

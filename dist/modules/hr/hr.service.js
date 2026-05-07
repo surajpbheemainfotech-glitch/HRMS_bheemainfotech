@@ -1,12 +1,6 @@
-"use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.mapRole = exports.add_as_intern = exports.add_as_employee = void 0;
-const database_config_js_1 = __importDefault(require("../../config/database.config.js"));
-const add_as_employee = async (data, Access_id) => {
-    const emp = await (0, database_config_js_1.default) `
+import sql from "../../config/database.config.js";
+export const add_as_employee = async (data, Access_id) => {
+    const emp = await sql `
       INSERT INTO employees (
         first_name, last_name, email, phone, hire_date,
         job_title, department_id, salary, manager_id, profile_image, profile_public_key, date_of_birth
@@ -20,9 +14,8 @@ const add_as_employee = async (data, Access_id) => {
     `;
     return emp[0].employee_id;
 };
-exports.add_as_employee = add_as_employee;
-const add_as_intern = async (data, employeeId) => {
-    const emp = await (0, database_config_js_1.default) `
+export const add_as_intern = async (data, employeeId) => {
+    const emp = await sql `
       INSERT INTO interns (
         employee_id, stipend, internship_type
       )
@@ -33,10 +26,9 @@ const add_as_intern = async (data, employeeId) => {
     `;
     return emp[0].intern_id;
 };
-exports.add_as_intern = add_as_intern;
-const mapRole = async (employee_type, department_id) => {
+export const mapRole = async (employee_type, department_id) => {
     if (employee_type === "INTERN") {
-        const internRole = await (0, database_config_js_1.default) `
+        const internRole = await sql `
       SELECT role_id
       FROM roles
       WHERE name = 'intern'
@@ -47,7 +39,7 @@ const mapRole = async (employee_type, department_id) => {
         }
         return internRole[0].role_id;
     }
-    const roleMap = await (0, database_config_js_1.default) `
+    const roleMap = await sql `
     SELECT r.role_id, r.name
     FROM department_roles dr
 
@@ -61,4 +53,3 @@ const mapRole = async (employee_type, department_id) => {
     }
     return roleMap[0].role_id;
 };
-exports.mapRole = mapRole;

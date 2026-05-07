@@ -1,9 +1,6 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.sendInterviewRescheduledMail = exports.sendNextRoundInvitationMail = exports.sendInterviewInvitationMail = void 0;
-const interview_builder_js_1 = require("../../internal/builders/interview.builder.js");
-const sendInterviewInvitationMail = async (data) => {
-    const html = (0, interview_builder_js_1.buildInterviewInvitationTemplate)({
+import { buildInterviewInvitationTemplate, buildNextRoundInvitationTemplate, buildInterviewRescheduledTemplate, } from "../../internal/builders/interview.builder.js";
+export const sendInterviewInvitationMail = async (data) => {
+    const html = buildInterviewInvitationTemplate({
         candidate_name: data.candidate_name,
         job_title: data.job_title,
         department: data.department,
@@ -22,9 +19,8 @@ const sendInterviewInvitationMail = async (data) => {
     });
     return html;
 };
-exports.sendInterviewInvitationMail = sendInterviewInvitationMail;
-const sendNextRoundInvitationMail = async (data) => {
-    const html = (0, interview_builder_js_1.buildNextRoundInvitationTemplate)({
+export const sendNextRoundInvitationMail = async (data) => {
+    const html = buildNextRoundInvitationTemplate({
         position: data.position,
         candidate_name: data.candidate_name,
         round_number: data.round_number,
@@ -40,9 +36,8 @@ const sendNextRoundInvitationMail = async (data) => {
     });
     return html;
 };
-exports.sendNextRoundInvitationMail = sendNextRoundInvitationMail;
-const sendInterviewRescheduledMail = async (data) => {
-    const html = (0, interview_builder_js_1.buildInterviewRescheduledTemplate)({
+export const sendInterviewRescheduledMail = async (data) => {
+    const html = buildInterviewRescheduledTemplate({
         candidate_name: data.candidate_name,
         job_title: data.job_title,
         new_date: data.new_date,
@@ -56,4 +51,3 @@ const sendInterviewRescheduledMail = async (data) => {
     });
     return html;
 };
-exports.sendInterviewRescheduledMail = sendInterviewRescheduledMail;

@@ -1,9 +1,6 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.sendGeneralEmployeeNotificationMail = void 0;
-const general_builder_js_1 = require("../../internal/builders/general.builder.js");
-const sendGeneralEmployeeNotificationMail = async (data) => {
-    const html = (0, general_builder_js_1.buildGeneralEmployeeNotificationTemplate)({
+import { buildGeneralEmployeeNotificationTemplate } from "../../internal/builders/general.builder.js";
+export const sendGeneralEmployeeNotificationMail = async (data) => {
+    const html = buildGeneralEmployeeNotificationTemplate({
         employee_id: data.employee_id,
         recipient_mode: data.recipient_mode,
         recipient_group: data.recipient_group || "",
@@ -16,4 +13,3 @@ const sendGeneralEmployeeNotificationMail = async (data) => {
     });
     return html;
 };
-exports.sendGeneralEmployeeNotificationMail = sendGeneralEmployeeNotificationMail;
