@@ -7,10 +7,10 @@
   "type": "module",
   "main": "dist/server.js",
   "scripts": {
-    "dev": "nodemon",
-    "build": "tsc",
-    "start": "node dist/server.js"
-  },
+  "dev": "nodemon",
+  "build": "tsc",
+  "start": "npm run build && node dist/server.js"
+},
  
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
