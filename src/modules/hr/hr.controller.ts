@@ -5,6 +5,7 @@ import { validateFields } from "../../utilis/validateFields.js";
 import { createAuditLog } from "../../utilis/audit.logs.js";
 import cloudinary from "../../config/cloud.config.js";
 import bcrypt from "bcryptjs";
+import { add_as_employee, add_as_intern, mapRole } from "./hr.service.js";
 
 //employees
 
@@ -16,11 +17,27 @@ export const addEmployee = async (req: Request, res: Response) => {
       return ApiResponse.error(res, "Access denied.", 400);
     }
 
-    const result = validateFields(req.body,
-      [
-        "first_name", "last_name", "email", "phone", "password", "hire_date", "employee_type",
-        "job_title", "department_id", "salary", "date_of_birth", "profile_image", "profile_public_key"
-      ]);
+    const requiredFields = [
+      "first_name", "last_name", "email", "phone", "password",
+      "hire_date", "employee_type", "job_title", "department_id",
+      "date_of_birth", "profile_image", "profile_public_key",
+    ];
+
+
+    if (req.body.employee_type === "EMPLOYEE") {
+      requiredFields.push("salary");
+    }
+
+    if (req.body.employee_type === "INTERN") {
+
+      requiredFields.push("internship_type");
+
+      if (req.body.internship_type === "PAID") {
+        requiredFields.push("stipend");
+      }
+    }
+
+    const result = validateFields(req.body, requiredFields);
 
     if (result.error) {
       return ApiResponse.error(res, result.error, 400);
@@ -28,8 +45,27 @@ export const addEmployee = async (req: Request, res: Response) => {
 
     const data = result.data;
 
+    if (data.employee_type === "EMPLOYEE") {
+      data.stipend = null;
+      data.internship_type = null;
+    }
+
+    if (
+      data.employee_type === "INTERN" &&
+      data.internship_type === "PAID" &&
+      (!data.stipend || data.stipend <= 0)
+    ) {
+      return ApiResponse.error(
+        res,
+        "Valid stipend is required for paid interns",
+        400
+      );
+    }
+
     const existing = await sql`
-      SELECT employee_id FROM employees WHERE email = ${data.email}
+      SELECT employee_id
+      FROM employees
+      WHERE email = ${data.email}
     `;
 
     if (existing.length > 0) {
@@ -38,36 +74,15 @@ export const addEmployee = async (req: Request, res: Response) => {
 
     const hashedPassword = await bcrypt.hash(data.password, 10);
 
-    const emp = await sql`
-      INSERT INTO employees (
-        first_name, last_name, email, phone, hire_date,
-        job_title, department_id, salary, manager_id, profile_image, profile_public_key, date_of_birth
-      )
-      VALUES (
-        ${data.first_name}, ${data.last_name}, ${data.email}, ${data.phone}, ${data.hire_date},
-        ${data.job_title}, ${data.department_id}, ${data.salary}, ${Access_id}, ${data.profile_image},
-         ${data.profile_public_key}, ${data.date_of_birth}
-      )
-      RETURNING employee_id
-    `;
+    const employeeId = await add_as_employee(data, Access_id);
 
-    const employeeId = emp[0].employee_id;
+    let internId = null;
 
-    const roleMap = await sql`
-      SELECT role_id
-      FROM roles
-      WHERE name = ${data.employee_type}
-    `;
-
-    if (roleMap.length === 0) {
-      return ApiResponse.error(
-        res,
-        "No role mapped for this department",
-        500
-      );
+    if (data.employee_type === "INTERN") {
+      internId = await add_as_intern(data, employeeId);
     }
 
-    const role_id = roleMap[0].role_id;
+    const role_id  = await mapRole(  data.employee_type, data.department_id)
 
     await sql`
       INSERT INTO users (
@@ -79,23 +94,32 @@ export const addEmployee = async (req: Request, res: Response) => {
     `;
 
     await sql`
-     INSERT INTO leave_balances (employee_id, leave_type_id, remaining_days)
-     SELECT ${employeeId}, leave_type_id, max_days_per_year
-     FROM leave_types
-     `;
+      INSERT INTO leave_balances (
+        employee_id, leave_type_id, remaining_days
+      )
+      SELECT
+        ${employeeId}, leave_type_id, max_days_per_year
+      FROM leave_types
+    `;
 
-    await createAuditLog(Access_id, "Add_EMPLOYEE", "employee, leave", employeeId)
-    return ApiResponse.success(res, "Staff added successfully", {
-      employee_id: employeeId
-    });
+    await createAuditLog(Access_id, "ADD_EMPLOYEE", "employee, intern, leave", employeeId);
 
+    return ApiResponse.success(res,
+      "Employee added successfully",
+      {
+        employee_id: employeeId,
+        intern_id: internId,
+      }
+    );
 
   } catch (err: any) {
+
     console.error("ERROR:", err);
     console.error("STACK:", err.stack);
+
     return ApiResponse.error(res, err.message || "Server error.", 500);
   }
-}
+};
 
 export const getAllRequests = async (req: Request, res: Response) => {
   try {
@@ -555,10 +579,9 @@ export const finalizeInterview = async (req: Request, res: Response) => {
 
 export const uploadEmployeeDocument = async (req: Request, res: Response) => {
   try {
-    const file = req.file;
     const userId = req.user?.user_id;
 
-    const result = validateFields(req.body, ["employee_id", "document_type"]);
+    const result = validateFields(req.body, ["employee_id", "document_type", "file_public_key", "file_url"]);
 
     if (result.error) {
       return ApiResponse.error(res, result.error, 400);
@@ -580,17 +603,10 @@ export const uploadEmployeeDocument = async (req: Request, res: Response) => {
       return ApiResponse.error(res, "Employee not found.", 404);
     }
 
-    if (!file) {
-      return ApiResponse.error(res, "File is required.", 400);
-    }
-
-    const file_url = file.path;
-    const file_public_key = file.filename;
-
     const document = await sql`
       INSERT INTO documents 
       (employee_id, file_url, file_public_key, document_type) 
-      VALUES (${data.employee_id}, ${file_url}, ${file_public_key}, ${data.document_type})
+      VALUES (${data.employee_id}, ${data.file_url}, ${data.file_public_key}, ${data.document_type})
       RETURNING document_id, employee_id, file_url, file_public_key, document_type, uploaded_at
     `;
 
@@ -653,3 +669,43 @@ export const removeEmployeeDocument = async (req: Request, res: Response) => {
     return ApiResponse.error(res, "Server error", 500);
   }
 }
+
+export const getDocumentByEmployeeId = async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.user_id;
+    const { employee_id } = req.params;
+
+    if (!userId) {
+      return ApiResponse.error(res, "Unauthorized", 401);
+    }
+
+    if (!employee_id) {
+      return ApiResponse.error(res, "Employee ID is required", 400);
+    }
+
+    const documents = await sql`
+      SELECT 
+        d.document_id,
+        d.file_url,
+        d.file_public_key,
+        d.uploaded_at,
+        e.employee_id,
+        e.first_name,
+        e.phone
+      FROM documents d
+      JOIN employees e ON d.employee_id = e.employee_id
+      WHERE d.employee_id = ${employee_id}
+      ORDER BY d.uploaded_at DESC
+    `;
+
+    if (documents.length === 0) {
+      return ApiResponse.success(res, "No documents found", []);
+    }
+
+    return ApiResponse.success(res, "Documents fetched successfully", documents);
+
+  } catch (error) {
+    console.error(error);
+    return ApiResponse.error(res, "Server error", 500);
+  }
+};

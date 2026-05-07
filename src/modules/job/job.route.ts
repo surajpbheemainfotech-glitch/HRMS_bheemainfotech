@@ -2,7 +2,6 @@ import express from 'express'
 import { 
     applyJob,
     closeJobOpening,
-    deleteFile,
     getPostedJobs,
     getPublicJobs, 
     getSinglePublicJob, 
@@ -16,7 +15,6 @@ const jobRouter = express.Router()
 jobRouter.get("/jobs", getPublicJobs)
 jobRouter.get("/jobs/:id", getSinglePublicJob)
 jobRouter.post("/apply/:job_id", applyJob)
-jobRouter.delete("/remove_file", deleteFile)
 
 jobRouter.use(authorization, checkRole(["hr", "admin"]))
 

@@ -191,14 +191,3 @@ export const applyJob = async (req :Request, res : Response) => {
   }
 }
 
-export const deleteFile = async (req :Request, res : Response) => {
-  try {
-    const { public_id } = req.body;
-
-    const result = await cloudinary.uploader.destroy(public_id);
-
-   return ApiResponse.success(res,"cleaned", result, 200)
-  } catch (error) {
-    return ApiResponse.error(res, "Internal server error", 500)
-  }
-}

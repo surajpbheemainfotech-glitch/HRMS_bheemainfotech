@@ -3,6 +3,7 @@ import { buildDateFilter } from "../../services/commonFilter.service.js";
 import ApiResponse from "../../utilis/apiResponse.js";
 import { Request, Response } from "express";
 import { validateFields } from "../../utilis/validateFields.js";
+import cloudinary from "../../config/cloud.config.js";
 
 
 export const getAnnouncements = async (req: Request, res: Response) => {
@@ -400,5 +401,17 @@ export const getEmployeeDailyTask = async (req: Request, res: Response) => {
     return ApiResponse.error(res, "Failed to fetch tasks", 500);
   }
 };
+
+export const deleteFile = async (req :Request, res : Response) => {
+  try {
+    const { public_id } = req.body;
+
+    const result = await cloudinary.uploader.destroy(public_id);
+
+   return ApiResponse.success(res,"cleaned", result, 200)
+  } catch (error) {
+    return ApiResponse.error(res, "Internal server error", 500)
+  }
+}
 
 

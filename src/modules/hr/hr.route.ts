@@ -11,6 +11,7 @@ import {
     getapplicants,
     getBirthdays,
     getDashboardSummary,
+    getDocumentByEmployeeId,
     getPendingLeaveRequests,
     removeEmployeeDocument,
     scheduleInterview,
@@ -23,7 +24,7 @@ import mailRouter from '../mail/mail.route.js'
 
 const hrRouter = express.Router()
 
-hrRouter.use(authorization, checkRole(["hr"]))
+hrRouter.use(authorization, checkRole(["hr", "admin"]))
 hrRouter.use("/mail", mailRouter)
 
 const uploadDocs = createDocumentUpload("Employees_docs")
@@ -39,6 +40,7 @@ hrRouter.get("/get_leave_request",getPendingLeaveRequests)
 hrRouter.get("/emp_reqs",getAllRequests)
 hrRouter.get("/interviews", getAllInterviews)
 hrRouter.get("/applicants", getapplicants)
+hrRouter.get("/get_docs/:employee_id/documents", getDocumentByEmployeeId)
 
 hrRouter.patch("/update_leave_status/:leave_id",updateLeaveStatus)
 hrRouter.patch("/update_emp_request/:request_id",updateRequestStatus)

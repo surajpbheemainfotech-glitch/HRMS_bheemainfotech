@@ -272,14 +272,10 @@ export const getAuditLogs = async (req: any, res: any) => {
 
     const result = await sql`
   SELECT 
-    l.log_id, 
-    l.action, 
-    l.table_name, 
-    l.record_id, 
-    l.created_at,
+    l.log_id, l.action, l.table_name, 
+    l.record_id, l.created_at,
     u.email, 
-    e.first_name, 
-    e.last_name
+    e.first_name, e.last_name
 
   FROM audit_logs l
   LEFT JOIN users u ON u.user_id = l.user_id
@@ -298,3 +294,94 @@ export const getAuditLogs = async (req: any, res: any) => {
     return ApiResponse.error(res, "Internal server error", 500)
   }
 }
+
+export const getTeams = async(req: Request, res : Response) => {
+  try {
+
+  const teams = await sql`
+    SELECT 
+      t.team_id, t.team_name, t.project_name, t.description,
+      t.start_date, t.end_date, t.status, t.created_at, t.updated_at,
+
+      tl.employee_id AS team_lead_id,
+      tl.first_name || ' ' || tl.last_name AS team_lead_name,
+
+      COALESCE(
+        json_agg(
+          json_build_object(
+            'team_member_id', tm.team_member_id,
+            'employee_id', e.employee_id,
+            'name', e.first_name || ' ' || e.last_name,
+            'role', tm.role,
+            'status', tm.status,
+            'joined_at', tm.joined_at,
+            'left_at', tm.left_at
+          )
+        ) FILTER (WHERE tm.team_member_id IS NOT NULL),
+        '[]'
+      ) AS members
+
+    FROM teams t
+
+    LEFT JOIN employees tl
+      ON tl.employee_id = t.team_lead_id
+
+    LEFT JOIN team_members tm
+      ON tm.team_id = t.team_id
+
+    LEFT JOIN employees e
+      ON e.employee_id = tm.employee_id
+
+    GROUP BY 
+      t.team_id,
+      tl.employee_id
+
+    ORDER BY t.created_at DESC
+  `;
+
+  return ApiResponse.success(res, "Teams", teams, 200)
+
+  } catch (error) {
+    return ApiResponse.error(res, "Internal server error .", 500)
+  }
+
+}
+
+export const getAllPayrolls = async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.user_id;
+    const { month, year } = req.query;
+
+    if (!userId) {
+      return ApiResponse.error(res, "Unauthorized", 401);
+    }
+
+
+    const payrolls = await sql`
+      SELECT 
+        p.payroll_id,
+        p.employee_id,
+        e.first_name,
+        e.phone,
+        p.month,
+        p.year,
+        p.base_salary,
+        p.bonus,
+        p.deductions,
+        p.net_salary,
+        p.generated_at
+      FROM payroll p
+      JOIN employees e ON p.employee_id = e.employee_id
+      WHERE 
+        (${month}::int IS NULL OR p.month = ${month})
+        AND (${year}::int IS NULL OR p.year = ${year})
+      ORDER BY p.year DESC, p.month DESC
+    `;
+
+    return ApiResponse.success(res, "Payrolls fetched successfully", payrolls);
+
+  } catch (error) {
+    console.error(error);
+    return ApiResponse.error(res, "Server error", 500);
+  }
+};
