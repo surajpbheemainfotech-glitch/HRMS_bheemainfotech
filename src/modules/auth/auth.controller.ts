@@ -50,15 +50,15 @@ export const login = async (req: Request, res: Response) => {
       employee_id: user.employee_id,
       role: user.role
     };
- 
-     let login_time;
+
+    let login_time;
     if (user.is_attendance_required) {
       const ip =
         req.headers["x-forwarded-for"]?.toString().split(",")[0] ||
         req.socket.remoteAddress ||
         "unknown";
 
-    login_time=  await autoCheckIn(user.employee_id, ip);
+      login_time = await autoCheckIn(user.employee_id, ip);
     }
 
 
@@ -96,7 +96,7 @@ export const login = async (req: Request, res: Response) => {
     return ApiResponse.success(res, "Login successful", {
       user: {
         user_id: user.user_id,
-        email:email,
+        email: email,
         profile_image: user.profile_image,
         first_name: user.first_name,
         last_name: user.last_name,
@@ -187,6 +187,23 @@ export const logout = async (req: any, res: any) => {
     const refreshToken = req.cookies?.refreshToken;
     const user_id = req.user?.user_id;
 
+    const { total_hours } = req.body
+
+    if (
+      !total_hours ||
+      typeof total_hours.hours !== "number" ||
+      typeof total_hours.minutes !== "number" ||
+      typeof total_hours.seconds !== "number"
+    ) {
+      return ApiResponse.error(res, "Try again", 400)
+    }
+
+    const hours =
+      total_hours.hours +
+      total_hours.minutes / 60 +
+      total_hours.seconds / 3600;
+
+    const totalHoursDecimal = Number(hours.toFixed(2));
 
     const userData = await sql`
           SELECT 
@@ -213,7 +230,7 @@ export const logout = async (req: any, res: any) => {
         "unknown";
 
       try {
-        await autoCheckOut(user.employee_id, ip);
+        await autoCheckOut(user.employee_id, ip, totalHoursDecimal);
       } catch (err) {
         console.log("Auto checkout failed:", (err as any)?.message);
       }

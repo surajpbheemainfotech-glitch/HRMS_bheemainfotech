@@ -1,4 +1,4 @@
-import sql from "../config/database.config.js";
+import sql from "../../config/database.config.js";
 
 export const autoCheckIn = async (employee_id: number, ip: string) => {
   const today = new Date().toLocaleDateString("en-CA", {
@@ -31,7 +31,7 @@ export const autoCheckIn = async (employee_id: number, ip: string) => {
   return result[0].check_in;
 };
 
-export const autoCheckOut = async (employee_id: number, ip: string) => {
+export const autoCheckOut = async (employee_id: number, ip: string, totalHoursDecimal: Number) => {
   const today = new Date().toLocaleDateString("en-CA", {
     timeZone: "Asia/Kolkata",
   });
@@ -40,7 +40,8 @@ export const autoCheckOut = async (employee_id: number, ip: string) => {
     UPDATE attendance
     SET
       check_out = NOW() AT TIME ZONE 'Asia/Kolkata',
-      check_out_ip = ${ip}
+      check_out_ip = ${ip},
+      total_hours = ${totalHoursDecimal}
     WHERE employee_id = ${employee_id}
       AND attendance_date = ${today}
       AND check_in IS NOT NULL

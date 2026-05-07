@@ -3,6 +3,7 @@ import { buildDateFilter } from "../../services/commonFilter.service.js";
 import ApiResponse from "../../utilis/apiResponse.js";
 import { Request, Response } from "express";
 import { validateFields } from "../../utilis/validateFields.js";
+import cloudinary from "../../config/cloud.config.js";
 
 
 export const getAnnouncements = async (req: Request, res: Response) => {
@@ -31,7 +32,7 @@ export const getAnnouncements = async (req: Request, res: Response) => {
         WHERE is_active = TRUE
         ORDER BY created_at DESC
       `;
-    } 
+    }
 
     else {
       announcements = await sql`
@@ -224,7 +225,12 @@ export const getAllEmployeesAttendance = async (req: Request, res: Response) => 
   }
 
   try {
-    const { employee_id, filter, from, to } = req.query;
+    const { employee_id, filter, from, to } = req.query as {
+      employee_id?: string;
+      filter?: string;
+      from?: string;
+      to?: string;
+    };
 
     const userData = await sql`
       SELECT r.name AS role
@@ -240,137 +246,127 @@ export const getAllEmployeesAttendance = async (req: Request, res: Response) => 
       return ApiResponse.error(res, "Unauthorized", 403);
     }
 
-    let baseFilter = sql`WHERE 1=1`;
+    const dateFilter = buildDateFilter(filter, from, to, "check_in", "a");
 
+    let roleFilter = sql``;
+
+    let roleFilterCTE = sql``;
+
+    if (role === "admin") {
+      roleFilter = sql`AND LOWER(r.name) NOT IN ('admin','super_admin')`;
+      roleFilterCTE = sql`AND LOWER(r2.name) NOT IN ('admin','super_admin')`;
+    } else if (role === "hr") {
+      roleFilter = sql`AND LOWER(r.name) = 'employee'`;
+      roleFilterCTE = sql`AND LOWER(r2.name) = 'employee'`;
+    }
+
+    let employeeFilter = sql`WHERE 1=1`;
     if (employee_id) {
-      baseFilter = sql`${baseFilter} AND a.employee_id = ${employee_id}`;
+      employeeFilter = sql`${employeeFilter} AND e.employee_id = ${employee_id}`;
     }
 
-    const dateFilter = buildDateFilter(
-      filter as string,
-      from as string,
-      to as string,
-      "check_in"
-    );
-
-    let roleFilter;
-
-    if (role === "super_admin") {
-      roleFilter = sql``;
-    }
-    else if (role === "admin") {
-      roleFilter = sql`
-    AND LOWER(r.name) NOT IN ('admin','super_admin')
-  `;
-    }
-    else if (role === "hr") {
-      roleFilter = sql`
-    AND LOWER(r.name) = 'employee'
-  `;
-    }
-
-    const attendance = await sql`
-      SELECT 
-        a.employee_id,
-        e.first_name,  e.last_name,
-        a.check_in, a.check_out, a.status
-
-      FROM attendance a
-
-      LEFT JOIN employees e
+    const employeesAttendance = await sql`
+      SELECT DISTINCT ON (e.employee_id)
+        e.employee_id,
+        e.first_name,
+        e.last_name,
+        a.check_in,
+        a.check_out,
+        CASE 
+          WHEN a.employee_id IS NOT NULL THEN 'present'
+          ELSE 'absent'
+        END AS status
+      FROM employees e
+      LEFT JOIN users u     ON u.employee_id = e.employee_id
+      LEFT JOIN roles r     ON r.role_id = u.role_id
+      LEFT JOIN attendance a
         ON a.employee_id = e.employee_id
-
-      LEFT JOIN users u
-        ON u.employee_id = a.employee_id
-
-      LEFT JOIN roles r
-        ON r.role_id = u.role_id
-
-      ${baseFilter}
-      ${dateFilter}
+        ${dateFilter}
+      ${employeeFilter}
       ${roleFilter}
-
-      ORDER BY a.check_in DESC
+      ORDER BY e.employee_id, a.check_in DESC
     `;
 
-    const summary = await sql`
+    const summaryData = await sql`
       SELECT 
-        a.status,
-        COUNT(*) as count
-
-      FROM attendance a
-
-      LEFT JOIN users u
-        ON u.employee_id = a.employee_id
-
-      LEFT JOIN roles r
-        ON r.role_id = u.role_id
-
-      ${baseFilter}
-      ${dateFilter}
+        COUNT(DISTINCT e.employee_id) AS total,
+        COUNT(DISTINCT a.employee_id) AS present
+      FROM employees e
+      LEFT JOIN users u     ON u.employee_id = e.employee_id
+      LEFT JOIN roles r     ON r.role_id = u.role_id
+      LEFT JOIN attendance a
+        ON a.employee_id = e.employee_id
+        ${dateFilter}
+      ${employeeFilter}
       ${roleFilter}
-
-      GROUP BY a.status
     `;
+    const trendData = await sql`
+  WITH employee_total AS (
+    SELECT COUNT(DISTINCT e2.employee_id) AS total
+    FROM employees e2
+    LEFT JOIN users u2 ON u2.employee_id = e2.employee_id
+    LEFT JOIN roles r2 ON r2.role_id = u2.role_id
+    WHERE 1=1
+    ${roleFilterCTE}
+    ${employee_id ? sql`AND e2.employee_id = ${employee_id}` : sql``}
+  )
+  SELECT
+    TO_CHAR(DATE(a.check_in), 'YYYY-MM-DD') AS date,
+    COUNT(DISTINCT a.employee_id) AS present,
+    (SELECT total FROM employee_total) AS total
+  FROM attendance a
+  LEFT JOIN employees e ON e.employee_id = a.employee_id
+  LEFT JOIN users u     ON u.employee_id = e.employee_id
+  LEFT JOIN roles r     ON r.role_id = u.role_id
+  WHERE a.check_in IS NOT NULL
+  ${roleFilter}
+  ${employee_id ? sql`AND a.employee_id = ${employee_id}` : sql``}
+  ${dateFilter}
+  GROUP BY DATE(a.check_in)
+  ORDER BY date ASC
+`;
 
-    const trend = await sql`
-      SELECT 
-        DATE(a.check_in) as date,
-
-        COUNT(*) FILTER (WHERE a.status = 'present') as present,
-        COUNT(*) as total
-
-      FROM attendance a
-
-      LEFT JOIN users u
-        ON u.employee_id = a.employee_id
-
-      LEFT JOIN roles r
-        ON r.role_id = u.role_id
-
-      ${baseFilter}
-      ${dateFilter}
-      ${roleFilter}
-
-      GROUP BY DATE(a.check_in)
-      ORDER BY DATE(a.check_in) ASC
-    `;
+    const total = Number(summaryData[0].total);
+    const present = Number(summaryData[0].present);
 
     return ApiResponse.success(res, "Attendance fetched", {
-      attendance,
-      summary,
-      trend
+      attendance: employeesAttendance,
+      summary: {
+        present,
+        absent: total - present,
+      },
+      trend: trendData.map((t: any) => ({
+        date: t.date,
+        present: Number(t.present),
+        total: Number(t.total),
+      })),
     });
 
   } catch (error: any) {
     console.error(error);
-    return ApiResponse.error(
-      res,
-      error.message || "Failed to fetch attendance",
-      500
-    );
+    return ApiResponse.error(res, error.message || "Failed to fetch attendance", 500);
   }
 };
 
-export const getCompanyPolicies = async (req : Request, res : Response) =>{
-   const Access_id = req.user?.user_id;
+export const getCompanyPolicies = async (req: Request, res: Response) => {
+  const Access_id = req.user?.user_id;
 
-    if (!Access_id) {
-      return ApiResponse.error(res, "Access denied.", 400);
-    }
+  if (!Access_id) {
+    return ApiResponse.error(res, "Access denied.", 400);
+  }
 
-    try {
-      
-      const policies = await sql
+  try {
+
+    const policies = await sql
       `SELECT  
       policy_id, policy_key, policy_value, description, is_active, created_at AS publised_at
        FROM policies`;
 
-       return ApiResponse.success(res, "All policies", policies, 200)
+    return ApiResponse.success(res, "All policies", policies, 200)
 
-    } catch (error) {
-      return ApiResponse.error(res, "Internal server error .", 500)
-    }
+  } catch (error) {
+    return ApiResponse.error(res, "Internal server error .", 500)
+  }
 }
 
 export const getEmployeeDailyTask = async (req: Request, res: Response) => {
@@ -405,4 +401,17 @@ export const getEmployeeDailyTask = async (req: Request, res: Response) => {
     return ApiResponse.error(res, "Failed to fetch tasks", 500);
   }
 };
+
+export const deleteFile = async (req :Request, res : Response) => {
+  try {
+    const { public_id } = req.body;
+
+    const result = await cloudinary.uploader.destroy(public_id);
+
+   return ApiResponse.success(res,"cleaned", result, 200)
+  } catch (error) {
+    return ApiResponse.error(res, "Internal server error", 500)
+  }
+}
+
 

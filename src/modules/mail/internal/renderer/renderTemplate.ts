@@ -16,7 +16,7 @@ export const renderTemplate = ({
 
   const filePath = path.join(
     process.cwd(),
-    "src/services/mail.service/templates",
+    "src/modules/mail/internal/templates",
     templateName
   );
 

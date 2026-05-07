@@ -1,5 +1,5 @@
-import transporter  from "../../../config/mail.config.js";
-import { SendMailProps } from "../mail.types.js";
+import transporter  from "../../config/mail.config.js";
+import { SendMailProps } from "./mail.types.js";
 
 export const sendMail = async ({
   to,

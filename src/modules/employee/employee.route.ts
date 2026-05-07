@@ -7,12 +7,13 @@ import {
     createDailyTask,
     createRequest,
     getAttendance,
-    getLeaveSummary
+    getLeaveSummary,
+    getTeamDetails
 } from './employee.controller.js'
 
 
 const employeeRouter = express.Router()
-employeeRouter.use(authorization, checkRole(["employee"]));
+employeeRouter.use(authorization, checkRole(["employee","intern"]));
 
 
 employeeRouter.post("/apply_leave",applyLeave)
@@ -21,6 +22,7 @@ employeeRouter.post("/should_be", createRequest)
 
 employeeRouter.get("/leave_status",checkLeaveStatus)
 employeeRouter.get("/leave_summary",getLeaveSummary)
-employeeRouter.get( "/attendance",getAttendance)
+employeeRouter.get("/attendance",getAttendance)
+employeeRouter.get("/my_team", getTeamDetails)
 
 export default employeeRouter

@@ -4,36 +4,56 @@ export const buildDateFilter = (
   filter?: string,
   from?: string,
   to?: string,
-  column: "check_in" | "task_date" = "check_in"
+  column: "check_in" | "task_date" | "created_at" = "check_in",
+  alias: "a" | "et" | "l" = "a"
 ) => {
 
-  const col = column === "check_in" ? sql`a.check_in` : sql`et.task_date`;
+  const colMap = {
+    check_in: {
+      a: sql`a.check_in`,
+      et: sql`et.check_in`,
+    },
+    task_date: {
+      a: sql`a.task_date`,
+      et: sql`et.task_date`,
+    },
+    created_at: {
+      a: sql`a.created_at`,
+      et: sql`et.created_at`,
+      l: sql`l.created_at`,
+    },
+  };
+
+  // ✅ SAFE ACCESS (main fix)
+  const col =
+    colMap[column][alias as keyof typeof colMap[typeof column]] ||
+    colMap[column].a;
 
   // TODAY
   if (filter === "today") {
     return sql`AND DATE(${col}) = CURRENT_DATE`;
   }
 
-  // WEEK (last 7 days)
+  // WEEK
   if (filter === "week") {
     return sql`AND ${col} >= CURRENT_DATE - INTERVAL '7 days'`;
   }
 
-  // CURRENT MONTH (FIXED)
+  // MONTH
   if (filter === "month") {
     return sql`
       AND DATE_TRUNC('month', ${col}) = DATE_TRUNC('month', CURRENT_DATE)
     `;
   }
 
-  // CURRENT YEAR
+  // YEAR
   if (filter === "year") {
     return sql`
       AND DATE_TRUNC('year', ${col}) = DATE_TRUNC('year', CURRENT_DATE)
     `;
   }
 
-  // 🔥 RANGE (FIXED + SAFE)
+  // RANGE
   if (filter === "range" && from && to) {
     return sql`
       AND DATE(${col}) BETWEEN ${from} AND ${to}
