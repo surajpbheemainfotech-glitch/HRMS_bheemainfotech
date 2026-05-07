@@ -1,0 +1,20 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = __importDefault(require("express"));
+const auth_middleware_js_1 = require("../../middlewares/auth.middleware.js");
+const checkrole_middleware_js_1 = require("../../middlewares/checkrole.middleware.js");
+const core_controller_js_1 = require("./core.controller.js");
+const sharedRouter = express_1.default.Router();
+sharedRouter.use(auth_middleware_js_1.authorization, (0, checkrole_middleware_js_1.checkRole)(["admin", "hr", "employee", "intern"]));
+sharedRouter.get("/employees", core_controller_js_1.getAllEmployees);
+sharedRouter.get("/departments", core_controller_js_1.getDepartments);
+sharedRouter.get("/leaves", core_controller_js_1.getAllLeavesForHR);
+sharedRouter.get("/attendance", core_controller_js_1.getAllEmployeesAttendance);
+sharedRouter.get("/announcements", core_controller_js_1.getAnnouncements);
+sharedRouter.get("/policies", core_controller_js_1.getCompanyPolicies);
+sharedRouter.get("/tasks", core_controller_js_1.getEmployeeDailyTask);
+sharedRouter.post("/remove_file", core_controller_js_1.deleteFile);
+exports.default = sharedRouter;

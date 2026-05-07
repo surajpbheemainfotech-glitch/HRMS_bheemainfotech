@@ -1,0 +1,24 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = __importDefault(require("express"));
+const admin_controller_js_1 = require("./admin.controller.js");
+const auth_middleware_js_1 = require("../../middlewares/auth.middleware.js");
+const checkrole_middleware_js_1 = require("../../middlewares/checkrole.middleware.js");
+const mail_route_js_1 = __importDefault(require("../mail/mail.route.js"));
+const payroll_controller_js_1 = require("../payroll/payroll.controller.js");
+const adminRouter = express_1.default.Router();
+adminRouter.use("/mail", mail_route_js_1.default);
+adminRouter.use(auth_middleware_js_1.authorization, (0, checkrole_middleware_js_1.checkRole)(["admin"]));
+adminRouter.post("/add_staff", admin_controller_js_1.addStaff);
+adminRouter.post("/create_team", admin_controller_js_1.createTeam);
+adminRouter.post("/add_team_member/:team_id", admin_controller_js_1.addTeamMembers);
+adminRouter.post("/add_policy", admin_controller_js_1.addPolicy);
+adminRouter.post("/generate_payroll", payroll_controller_js_1.runPayroll);
+adminRouter.get("/logs", admin_controller_js_1.getAuditLogs);
+adminRouter.get("/get_teams", admin_controller_js_1.getTeams);
+adminRouter.get("/get_payroll", admin_controller_js_1.getAllPayrolls);
+adminRouter.delete("/remove_staff/:employee_id", admin_controller_js_1.removeStaff);
+exports.default = adminRouter;
