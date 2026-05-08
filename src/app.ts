@@ -14,11 +14,11 @@ app.use(
   cors({
     origin: (origin, callback) => {
       const allowedOrigins = [
-        "http://localhost:3000", 
-        "http://10.119.112.145:3000",
-        "http://192.168.29.115:3000",
-        "http://localhost:7000" 
-      ];
+      "https://hrms.bheemainfotech.in",        // production frontend
+      "https://api.bheemainfotech.in",          // your API domain if it calls itself
+      "http://localhost:3000",                   // local dev
+      "http://localhost:7000",                   // local dev (alt port)
+    ];
 
       if (!origin || allowedOrigins.includes(origin)) {
         callback(null, true);
