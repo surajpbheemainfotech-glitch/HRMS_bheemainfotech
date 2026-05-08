@@ -17,11 +17,11 @@ app.use(
   cors({
     origin: (origin, callback) => {
       const allowedOrigins = [
-        "http://localhost:3000", 
-        "http://10.119.112.145:3000",
-        "http://192.168.29.115:3000",
+        "https://hrms.bheemainfotech.in",
+        "https://api.bheemainfotech.in",
+        "https://bheemainfotech.in",
+        "http://localhost:3000",
         "http://localhost:7000",
-        "http://localhost:5173"
       ];
 
       if (!origin || allowedOrigins.includes(origin)) {
@@ -29,7 +29,7 @@ app.use(
       } else {
         callback(new Error("Not allowed by CORS"));
       }
-    }, 
+    },
     credentials: true,
   })
 );
@@ -40,15 +40,7 @@ app.use(cookieParser());
 
 app.get("/", (req: Request, res: Response) => {
   res.json({
-    status: "🚀 LIVE & KICKING",
-    message: "Tezjjaaa system activated ⚡",
-    vibe: "😎 chill + 💻 code + 🔥 chaos",
-    server: "running like a cheetah 🐆",
-    database: "connected 🤝",
-    mood: "don’t touch me, I’m deploying 😤🚀",
     hrms: "ready to manage humans & their drama 💼😂",
-    bugs: "hiding in fear 👀🐛",
-    quote: "Ship fast, fix faster ⚡🔥"
   });
 });
 
