@@ -22,7 +22,8 @@ app.use(
       "https://api.bheemainfotech.in",  
       "https://bheemainfotech.in",               // your API domain if it calls itself
       "http://localhost:3000",                   // local dev
-      "http://localhost:7000",                   // local dev (alt port)
+      "http://localhost:7000", 
+      "https://hrms-bheemainfotech.vercel.app"                  // local dev (alt port)
     ];
 
       if (!origin || allowedOrigins.includes(origin)) {
