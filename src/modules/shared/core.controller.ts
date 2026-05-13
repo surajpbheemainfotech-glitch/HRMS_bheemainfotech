@@ -183,12 +183,24 @@ export const getAllEmployees = async (req: Request, res: Response) => {
 
     const employees = await sql`
       SELECT 
-        e.employee_id, e.first_name, e.last_name, e.email,
-        e.phone, e.job_title, e.salary, e.status, e.profile_image,
-        e.date_of_birth, e.hire_date,
-
+        e.employee_id, e.first_name, e.last_name,
+        e.email, e.phone,
+        e.job_title, e.salary, e.status,e.profile_image,
+        e.date_of_birth,e.hire_date,
         d.name AS department_name,
-        r.name AS role_name
+        r.name AS role_name,
+
+        i.intern_id,
+
+        CASE 
+          WHEN r.name = 'intern' THEN i.stipend
+          ELSE NULL
+        END AS stipend,
+
+        CASE 
+          WHEN r.name = 'intern' THEN i.internship_type
+          ELSE NULL
+        END AS internship_type
 
       FROM employees e
 
@@ -201,19 +213,18 @@ export const getAllEmployees = async (req: Request, res: Response) => {
       LEFT JOIN roles r 
         ON u.role_id = r.role_id
 
+      LEFT JOIN interns i
+        ON e.employee_id = i.employee_id
+
       ${roleFilter}
 
       ORDER BY e.employee_id DESC
     `;
 
-    return ApiResponse.success(res, "Employees fetched successfully", employees);
+    return ApiResponse.success( res, "Employees fetched successfully", employees);
 
   } catch (error: any) {
-    return ApiResponse.error(
-      res,
-      error.message || "Failed to fetch employees",
-      500
-    );
+    return ApiResponse.error( res,  error.message || "Failed to fetch employees", 500);
   }
 };
 

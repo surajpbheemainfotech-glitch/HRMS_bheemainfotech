@@ -14,6 +14,7 @@ import {
     getDocumentByEmployeeId,
     getPendingLeaveRequests,
     removeEmployeeDocument,
+    resetPassword,
     scheduleInterview,
     updateLeaveStatus,
     updateRequestStatus,
@@ -33,6 +34,7 @@ hrRouter.post("/add_employee",addEmployee)
 hrRouter.post("/upload_docs", uploadDocs.single("file"), uploadEmployeeDocument);
 hrRouter.post("/post_anounce",createAnnouncement);
 hrRouter.post("/schedule_interviews", scheduleInterview)
+hrRouter.post("/reset_password", resetPassword);
 
 hrRouter.get("/dashboard-summary", getDashboardSummary)
 hrRouter.get("/birthdays",getBirthdays)

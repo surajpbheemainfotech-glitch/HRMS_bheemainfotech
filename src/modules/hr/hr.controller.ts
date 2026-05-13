@@ -574,6 +574,51 @@ export const finalizeInterview = async (req: Request, res: Response) => {
   }
 }
 
+export const resetPassword = async (req: Request, res: Response) => {
+  try {
+    const body = validateFields(req.body, ["email"]);
+
+    if (body.error) {
+      return ApiResponse.error(res, body.error, 400);
+    }
+
+    const data = body.data;
+
+    const user = await sql`
+      SELECT user_id, email
+      FROM users
+      WHERE email = ${data.email}
+    `;
+
+    if (user.length === 0) {
+      return ApiResponse.error(res, "User not found.", 404);
+    }
+
+    const defaultPassword = "Bheema@123";
+
+    const hashedPassword = await bcrypt.hash(defaultPassword, 10);
+
+    await sql`
+      UPDATE users
+      SET password_hash = ${hashedPassword}
+      WHERE email = ${data.email}
+    `;
+
+    return ApiResponse.success(
+      res,
+      "Password reset successfully.",
+      {
+        email: data.email,
+        default_password: defaultPassword,
+      }
+    );
+
+  } catch (error) {
+    console.error(error);
+    return ApiResponse.error(res, "Server error", 500);
+  }
+};
+
 
 //Document
 

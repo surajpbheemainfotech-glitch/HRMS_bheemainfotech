@@ -3,6 +3,7 @@ import ApiResponse from "../../utilis/apiResponse.js";
 import { validateFields } from "../../utilis/validateFields.js";
 import sql from "../../config/database.config.js";
 import { buildDateFilter } from "../../services/commonFilter.service.js";
+import bcrypt from "bcryptjs";
 
 export const applyLeave = async (req: Request, res: Response) => {
   try {
@@ -336,3 +337,56 @@ export const getTeamDetails = async (req: Request, res: Response) => {
     return ApiResponse.error(res, "Something went wrong", 500);
   }
 }
+
+export const changePassword = async (req: Request, res: Response) => {
+  try {
+    const body = validateFields(req.body, [
+      "email", "old_password", "new_password",
+    ]);
+
+    if (body.error) {
+      return ApiResponse.error(res, body.error, 400);
+    }
+
+    const data = body.data;
+
+    const user = await sql`
+      SELECT user_id, email, password_hash
+      FROM users
+      WHERE email = ${data.email}
+    `;
+
+    if (user.length === 0) {
+      return ApiResponse.error(res, "User not found.", 404);
+    }
+
+    const existingUser = user[0];
+
+    const isPasswordValid = await bcrypt.compare(
+      data.old_password,
+      existingUser.password
+    );
+
+    if (!isPasswordValid) {
+      return ApiResponse.error(res, "Old password is incorrect.", 400);
+    }
+
+    const hashedPassword = await bcrypt.hash(data.new_password, 10);
+
+    await sql`
+      UPDATE users
+      SET password_hash = ${hashedPassword}
+      WHERE user_id = ${existingUser.user_id}
+    `;
+
+    return ApiResponse.success(
+      res,
+      "Password changed successfully.",
+      {}
+    );
+
+  } catch (error) {
+    console.error(error);
+    return ApiResponse.error(res, "Server error", 500);
+  }
+};
