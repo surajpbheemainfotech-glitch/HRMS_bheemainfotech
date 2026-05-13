@@ -17,12 +17,13 @@ app.use(
   cors({
     origin: (origin, callback) => {
       const allowedOrigins = [
-        "http://localhost:3000", 
-        "http://10.119.112.145:3000",
-        "http://192.168.29.115:3000",
-        "http://localhost:7000",
-        "http://localhost:5173"
-      ];
+
+      "https://hrms.bheemainfotech.in",        // production frontend
+      "https://api.bheemainfotech.in",  
+      "https://bheemainfotech.in",               // your API domain if it calls itself
+      "http://localhost:3000",                   // local dev
+      "http://localhost:7000",                   // local dev (alt port)
+    ];
 
       if (!origin || allowedOrigins.includes(origin)) {
         callback(null, true);
@@ -39,16 +40,19 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
 app.get("/", (req: Request, res: Response) => {
+   res.status(200).json({
+    success: true,
+    message: "HRMS API is running",
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
+  });
+});
+
+app.get("/api/debug", (req: Request, res: Response) => {
   res.json({
-    status: "🚀 LIVE & KICKING",
-    message: "Tezjjaaa system activated ⚡",
-    vibe: "😎 chill + 💻 code + 🔥 chaos",
-    server: "running like a cheetah 🐆",
-    database: "connected 🤝",
-    mood: "don’t touch me, I’m deploying 😤🚀",
-    hrms: "ready to manage humans & their drama 💼😂",
-    bugs: "hiding in fear 👀🐛",
-    quote: "Ship fast, fix faster ⚡🔥"
+    headers: req.headers,
+    origin: req.headers.origin,
+    host: req.headers.host,
   });
 });
 
@@ -60,5 +64,12 @@ app.use("/api/core", sharedRouter)
 app.use("/api/mail", mailRouter)
 app.use("/api/job", jobRouter)
 app.use("/api/payroll", payrollRouter)
+
+app.use("*", (req: Request, res: Response) => {
+  res.status(404).json({
+    success: false,
+    message: "HRMS services - Route not found",
+  });
+});
 
 export default app;
