@@ -17,6 +17,7 @@ import {
     resetPassword,
     scheduleInterview,
     updateLeaveStatus,
+    updateProfile,
     updateRequestStatus,
     uploadEmployeeDocument
 } from './hr.controller.js'
@@ -47,6 +48,7 @@ hrRouter.get("/get_docs/:employee_id/documents", getDocumentByEmployeeId)
 hrRouter.patch("/update_leave_status/:leave_id",updateLeaveStatus)
 hrRouter.patch("/update_emp_request/:request_id",updateRequestStatus)
 hrRouter.patch("/interviews/:interview_id/finalize", finalizeInterview)
+hrRouter.patch("/update/:employee_id/profile", updateProfile)
 
 hrRouter.delete("/remove_docs",removeEmployeeDocument);
 

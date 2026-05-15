@@ -278,11 +278,9 @@ export const getAllEmployeesAttendance = async (req: Request, res: Response) => 
 
     const employeesAttendance = await sql`
       SELECT DISTINCT ON (e.employee_id)
-        e.employee_id,
-        e.first_name,
-        e.last_name,
-        a.check_in,
-        a.check_out,
+        e.employee_id, e.first_name, e.last_name,
+        a.check_in, a.check_out, a.total_hours,
+
         CASE 
           WHEN a.employee_id IS NOT NULL THEN 'present'
           ELSE 'absent'
@@ -291,10 +289,10 @@ export const getAllEmployeesAttendance = async (req: Request, res: Response) => 
       LEFT JOIN users u     ON u.employee_id = e.employee_id
       LEFT JOIN roles r     ON r.role_id = u.role_id
       LEFT JOIN attendance a
-        ON a.employee_id = e.employee_id
+      ON a.employee_id = e.employee_id
         ${dateFilter}
-      ${employeeFilter}
-      ${roleFilter}
+        ${employeeFilter}
+        ${roleFilter}
       ORDER BY e.employee_id, a.check_in DESC
     `;
 
@@ -306,13 +304,13 @@ export const getAllEmployeesAttendance = async (req: Request, res: Response) => 
       LEFT JOIN users u     ON u.employee_id = e.employee_id
       LEFT JOIN roles r     ON r.role_id = u.role_id
       LEFT JOIN attendance a
-        ON a.employee_id = e.employee_id
+      ON a.employee_id = e.employee_id
         ${dateFilter}
-      ${employeeFilter}
-      ${roleFilter}
+        ${employeeFilter}
+        ${roleFilter}
     `;
     const trendData = await sql`
-  WITH employee_total AS (
+    WITH employee_total AS (
     SELECT COUNT(DISTINCT e2.employee_id) AS total
     FROM employees e2
     LEFT JOIN users u2 ON u2.employee_id = e2.employee_id

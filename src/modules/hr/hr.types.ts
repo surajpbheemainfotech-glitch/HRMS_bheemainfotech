@@ -15,3 +15,13 @@ export type EmployeeData = {
     stipend?: number;
     internship_type?: 'PAID' | 'UNPAID';
 };
+
+export type UpdateData = { 
+    email: string;
+    profile_image: string;
+    profile_public_key : string;
+    job_title: string;
+    department_id: string;
+    department?:string;
+    salary?: number;
+};

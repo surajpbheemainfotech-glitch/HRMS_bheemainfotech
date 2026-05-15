@@ -5,7 +5,13 @@ import { validateFields } from "../../utilis/validateFields.js";
 import { createAuditLog } from "../../utilis/audit.logs.js";
 import cloudinary from "../../config/cloud.config.js";
 import bcrypt from "bcryptjs";
-import { add_as_employee, add_as_intern, mapRole } from "./hr.service.js";
+import { 
+  add_as_employee, 
+  add_as_intern, 
+  mapRole, 
+  switch_position, 
+  updateEmployeeDetails
+} from "./hr.service.js";
 
 //employees
 
@@ -82,7 +88,7 @@ export const addEmployee = async (req: Request, res: Response) => {
       internId = await add_as_intern(data, employeeId);
     }
 
-    const role_id  = await mapRole(  data.employee_type, data.department_id)
+    const role_id = await mapRole(data.employee_type, data.department_id)
 
     await sql`
       INSERT INTO users (
@@ -616,6 +622,81 @@ export const resetPassword = async (req: Request, res: Response) => {
   } catch (error) {
     console.error(error);
     return ApiResponse.error(res, "Server error", 500);
+  }
+};
+
+export const updateProfile = async (req: Request, res: Response) => {
+  console.log(req.body)
+  try {
+    const { employee_id } = req.params;
+
+    if (!employee_id) {
+      return ApiResponse.error(res, "Select employee.", 400);
+    }
+
+    const { switch_to } = req.body;
+
+    const requiredFields = [
+      "switch_to", "email", "profile_image", "profile_public_key", "job_title", "department",
+    ];
+
+    if (switch_to === "PAID") {
+      requiredFields.push("stipend");
+    }
+
+    if (switch_to === "FULL_TIME") {
+      requiredFields.push("salary");
+    }
+
+    const { error, data } = validateFields(req.body, requiredFields);
+
+    if (error) {
+      return ApiResponse.error(res, error, 400);
+    }
+
+    const employee = await sql`
+      SELECT 
+        email, profile_image, job_title,
+        department_id, salary, profile_public_key
+      FROM employees
+      WHERE employee_id = ${employee_id}
+      LIMIT 1
+    `;
+
+    if (!employee.length) {
+      return ApiResponse.error( res, "Employee is not active", 400 );
+    }
+
+    let result;
+    let responseMessage = "";
+
+    if (["PAID", "FULL_TIME"].includes(data.switch_to)) {
+      result = await switch_position (
+        data.switch_to,
+        data.salary,
+        employee_id
+      );
+
+      responseMessage = "Employee type";
+    } else {
+      result = await updateEmployeeDetails(
+        data,
+        employee_id,
+        employee[0]
+      );
+
+      responseMessage = "Profile";
+    }
+
+    if (!result.success) {
+      return ApiResponse.error( res, result.message, 400 );
+    }
+
+    return ApiResponse.success( res, `${responseMessage} updated successfully`, 200);
+
+  } catch (error) {
+    console.error("updateProfile error:", error);
+    return ApiResponse.error( res, "Internal server error", 500);
   }
 };
 
