@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "nodemon",
     "test": "jest",
-    "build": "tsc",
+    "build": "npx tsc",
     "start": "npm run build && node dist/server.js"
   },
   "dependencies": {
