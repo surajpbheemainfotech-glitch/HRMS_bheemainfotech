@@ -608,7 +608,7 @@ export const updateProfile = async (req: Request, res: Response) => {
     const { error, data } = validateProfileUpdate(
       req.body,
       employee[0].profile_image
-    );
+    ) as unknown as { error: string | null; data: Record<string, string> & { salary?: number } };
 
     if (error) {
       return ApiResponse.error(res, error, 400);
@@ -622,7 +622,7 @@ export const updateProfile = async (req: Request, res: Response) => {
     if (["PAID", "FULL_TIME"].includes(switchTo)) {
 
       result = await switch_position(
-        switchTo,
+        data.switch_to as "PAID" | "FULL_TIME",
         data.salary!,
         employee_id
       );
