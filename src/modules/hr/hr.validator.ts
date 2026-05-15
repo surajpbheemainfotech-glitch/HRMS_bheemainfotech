@@ -1,4 +1,4 @@
-import { validateFields } from "../../utils/validateFields";
+import { validateFields } from "../../utils/validateFields.js";
 
 interface ProfileUpdateData {
   switch_to: "PAID" | "FULL_TIME" | string;

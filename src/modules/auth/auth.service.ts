@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import sql from "../../config/database.config";
+import sql from "../../config/database.config.js";
 import { Response } from "express";
 
 export const authenticateUser = async (

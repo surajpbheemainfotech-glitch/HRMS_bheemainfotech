@@ -1,5 +1,5 @@
 import cron from "node-cron";
-import sql from "../config/database.config";
+import sql from "../config/database.config.js";
 
 export const autoCheckOutCron = () => {
 

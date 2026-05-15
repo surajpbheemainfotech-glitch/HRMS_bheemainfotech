@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "nodemon",
     "test": "jest",
-    "build": "./node_modules/.bin/tsc",
+    "build": "node node_modules/typescript/bin/tsc",
     "start": "node dist/server.js",
     "start:fresh": "npm run build && node dist/server.js",
     "clean": "rm -rf dist",
