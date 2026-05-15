@@ -622,7 +622,7 @@ export const updateProfile = async (req: Request, res: Response) => {
     if (["PAID", "FULL_TIME"].includes(switchTo)) {
 
       result = await switch_position(
-        data.switch_to as "PAID" | "FULL_TIME",
+        switchTo,
         data.salary!,
         employee_id
       );
