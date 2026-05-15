@@ -605,48 +605,52 @@ export const updateProfile = async (req: Request, res: Response) => {
     }
 
     const { error, data } = validateProfileUpdate(
-                            req.body,
-                            employee[0].profile_image
+                              req.body,
+                              employee[0].profile_image
                             );
 
     if (error) {
-      return ApiResponse.error( res, error, 400 );
+      return ApiResponse.error(res, error, 400);
     }
+
+    const switchTo = Array.isArray(data.switch_to)
+      ? data.switch_to[0]
+      : data.switch_to;
 
     let result;
     let responseMessage = "";
 
-    if ( ["PAID", "FULL_TIME"] .includes(data.switch_to) ) {
+    if (["PAID", "FULL_TIME"].includes(switchTo)) {
 
       result = await switch_position(
-        data.switch_to,
+        switchTo,
         data.salary,
         employee_id
       );
 
-      responseMessage =  "Employee type";
+      responseMessage = "Employee type";
 
     } else {
 
       result = await updateEmployeeDetails(
-          data,
-          employee_id,
-          employee[0]
-        );
+        data,
+        employee_id,
+        employee[0]
+      );
 
       responseMessage = "Profile";
     }
 
     if (!result.success) {
-      return ApiResponse.error( res, result.message, 400 );
+      return ApiResponse.error(res, result.message, 400);
     }
 
-    return ApiResponse.success( res, `${responseMessage} updated successfully`, 200);
+    return ApiResponse.success(res, `${responseMessage} updated successfully`, 200);
 
   } catch (error) {
 
-    console.error( "updateProfile error:",  error);
-    return ApiResponse.error( res, "Internal server error", 500 );
+    console.error("updateProfile error:", error);
+    return ApiResponse.error(res, "Internal server error", 500);
   }
 };
 
