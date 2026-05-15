@@ -70,6 +70,7 @@ export const login = async (req: Request, res: Response) => {
       {
         user: {
           user_id: user.user_id,
+          employee_id : user.employee_id,
           email: data.email,
           profile_image:  user.profile_image,
           first_name: user.first_name,
