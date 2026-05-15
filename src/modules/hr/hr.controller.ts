@@ -12,7 +12,7 @@ import {
   switch_position,
   updateEmployeeDetails
 } from "./hr.service.js";
-import { validateProfileUpdate } from "./hr.validator.js";
+import { asString, validateProfileUpdate } from "./hr.validator.js";
 import { UpdateData } from "./hr.types.js";
 
 //employees
@@ -583,15 +583,14 @@ export const finalizeInterview = async (req: Request, res: Response) => {
 }
 
 export const updateProfile = async (req: Request, res: Response) => {
-
   try {
 
-    const { employee_id } = req.params;
-
+    const employee_id: string = asString(req.params.employee_id);
+ 
     if (!employee_id) {
       return ApiResponse.error(res, "Select employee.", 400);
     }
-
+ 
     const employee = await sql`
       SELECT 
         email, profile_image, job_title, department_id,
@@ -600,54 +599,53 @@ export const updateProfile = async (req: Request, res: Response) => {
       WHERE employee_id = ${employee_id}
       LIMIT 1
     `;
-
+ 
     if (!employee.length) {
       return ApiResponse.error(res, "Employee is not active", 400);
     }
-
+ 
     const { error, data } = validateProfileUpdate(
       req.body,
       employee[0].profile_image
     ) as unknown as { error: string | null; data: Record<string, string> & { salary?: number } };
-
+ 
     if (error) {
       return ApiResponse.error(res, error, 400);
     }
-
-    const switchTo = data.switch_to as "PAID" | "FULL_TIME";
-
+ 
+    const switchTo = asString(data.switch_to) as "PAID" | "FULL_TIME" | "";
+ 
     let result;
     let responseMessage = "";
-
-    if (["PAID", "FULL_TIME"].includes(switchTo)) {
-
+ 
+    if (switchTo === "PAID" || switchTo === "FULL_TIME") {
+ 
       result = await switch_position(
         switchTo,
         data.salary!,
         employee_id
       );
-
+ 
       responseMessage = "Employee type";
-
+ 
     } else {
-
+ 
       result = await updateEmployeeDetails(
         data as unknown as UpdateData,
         employee_id,
         employee[0]
       );
-
+ 
       responseMessage = "Profile";
     }
-
+ 
     if (!result.success) {
       return ApiResponse.error(res, result.message, 400);
     }
-
+ 
     return ApiResponse.success(res, `${responseMessage} updated successfully`, 200);
-
+ 
   } catch (error) {
-
     console.error("updateProfile error:", error);
     return ApiResponse.error(res, "Internal server error", 500);
   }

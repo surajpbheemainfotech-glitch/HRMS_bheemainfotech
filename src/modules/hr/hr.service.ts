@@ -80,82 +80,83 @@ export const switch_position = async (
   employee_id: string
 ) => {
   try {
-
+ 
     if (switch_to === "PAID") {
-
       await sql`
-      UPDATE interns
-       SET internship_type = ${switch_to} , stipend = ${salary}
-       WHERE employee_id = ${employee_id}
-       RETURNING intern_id` ;
-
+        UPDATE interns
+        SET internship_type = ${switch_to}, stipend = ${salary}
+        WHERE employee_id = ${employee_id}
+        RETURNING intern_id
+      `;
     }
-
+ 
     if (switch_to === "FULL_TIME") {
-
-      let role_name = 'employee'
+      const role_name = "employee";
       const newRole = await sql`SELECT role_id FROM roles WHERE name = ${role_name}`;
-
+ 
       if (newRole.length === 0) {
         throw new Error("Role not found");
       }
-
+ 
       await sql`
-      UPDATE users 
-      SET role_id = ${newRole[0].role_id} 
-      WHERE employee_id = ${employee_id} `;
-
+        UPDATE users
+        SET role_id = ${newRole[0].role_id}
+        WHERE employee_id = ${employee_id}
+      `;
+ 
       const updatedEmployees = await sql`
-      UPDATE employees 
-      SET salary = ${salary} 
-      WHERE employee_id = ${employee_id} AND status = 'active'
-       RETURNING employee_id `;
-
+        UPDATE employees
+        SET salary = ${salary}
+        WHERE employee_id = ${employee_id} AND status = 'active'
+        RETURNING employee_id
+      `;
+ 
       if (updatedEmployees.length > 0) {
-        await sql`DELETE FROM interns WHERE employee_id = ${employee_id}`
+        await sql`DELETE FROM interns WHERE employee_id = ${employee_id}`;
       }
-
     }
-
-    return { success: true, message: '' };
-
+ 
+    return { success: true, message: "" };
+ 
   } catch (error) {
-    console.log(error)
-    return { success: false };
+    console.log(error);
+    return { success: false, message: error instanceof Error ? error.message : "Unknown error" };
   }
-}
-
+};
+ 
+ 
 export const updateEmployeeDetails = async (
   data: UpdateData,
   employee_id: string,
   employee_data: UpdateData
 ) => {
-
   console.log("data:", data);
-console.log("employee:", employee_data);
+  console.log("employee:", employee_data);
+ 
   try {
-
-
-
     const updatedData = {
-      profile_image: data.profile_image ?? employee_data.profile_image,
-      profile_public_key: data.profile_public_key ?? employee_data.profile_public_key,
-      job_title: data.job_title ?? employee_data.job_title, 
-      department_id : data.department_id ?? employee_data.department_id,
-      salary: data.salary ?? employee_data.salary
+      profile_image:       data.profile_image       ?? employee_data.profile_image,
+      profile_public_key:  data.profile_public_key  ?? employee_data.profile_public_key,
+      job_title:           data.job_title           ?? employee_data.job_title,
+      department_id:       data.department_id       ?? employee_data.department_id,
+      salary:              data.salary              ?? employee_data.salary,
     };
-
+ 
     await sql`
-    UPDATE employees
-    SET  profile_image = ${updatedData.profile_image}, profile_public_key = ${updatedData.profile_public_key},
-         job_title = ${updatedData.job_title}, department_id = ${updatedData.department_id},
-         salary = ${updatedData.salary} 
-    WHERE employee_id = ${employee_id}`;
-
-    return { success: true, message: '' }
-
+      UPDATE employees
+      SET
+        profile_image      = ${updatedData.profile_image},
+        profile_public_key = ${updatedData.profile_public_key},
+        job_title          = ${updatedData.job_title},
+        department_id      = ${updatedData.department_id},
+        salary             = ${updatedData.salary}
+      WHERE employee_id = ${employee_id}
+    `;
+ 
+    return { success: true, message: "" };
+ 
   } catch (error) {
-    console.log(error)
-    return { success: false, message: error instanceof Error ? error.message : "Unknown error" }
+    console.log(error);
+    return { success: false, message: error instanceof Error ? error.message : "Unknown error" };
   }
-}
+};
