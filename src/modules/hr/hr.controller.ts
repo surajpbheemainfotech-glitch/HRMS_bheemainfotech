@@ -13,6 +13,7 @@ import {
   updateEmployeeDetails
 } from "./hr.service.js";
 import { validateProfileUpdate } from "./hr.validator.js";
+import { UpdateData } from "./hr.types.js";
 
 //employees
 
@@ -605,17 +606,15 @@ export const updateProfile = async (req: Request, res: Response) => {
     }
 
     const { error, data } = validateProfileUpdate(
-                              req.body,
-                              employee[0].profile_image
-                            );
+      req.body,
+      employee[0].profile_image
+    );
 
     if (error) {
       return ApiResponse.error(res, error, 400);
     }
 
-    const switchTo = Array.isArray(data.switch_to)
-      ? data.switch_to[0]
-      : data.switch_to;
+    const switchTo = data.switch_to as "PAID" | "FULL_TIME";
 
     let result;
     let responseMessage = "";
@@ -624,7 +623,7 @@ export const updateProfile = async (req: Request, res: Response) => {
 
       result = await switch_position(
         switchTo,
-        data.salary,
+        data.salary!,
         employee_id
       );
 
@@ -633,7 +632,7 @@ export const updateProfile = async (req: Request, res: Response) => {
     } else {
 
       result = await updateEmployeeDetails(
-        data,
+        data as unknown as UpdateData,
         employee_id,
         employee[0]
       );

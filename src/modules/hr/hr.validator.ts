@@ -1,9 +1,20 @@
 import { validateFields } from "../../utils/validateFields";
 
+interface ProfileUpdateData {
+  switch_to: "PAID" | "FULL_TIME" | string;
+  email: string;
+  job_title: string;
+  department_id: string;
+  salary?: number;
+  stipend?: number;
+  profile_image?: string;
+  profile_public_key?: string;
+}
+
 export const validateProfileUpdate = (
   body: any,
   oldProfileImage: string | null
-) => {
+): { error: string | null; data: ProfileUpdateData } => {
 
   const requiredFields = [
     "switch_to", "email", "job_title", "department_id",
@@ -29,8 +40,10 @@ export const validateProfileUpdate = (
     requiredFields.push("salary");
   }
 
-  return validateFields(
-    body,
-    requiredFields
-  );
+  const { error, data } = validateFields(body, requiredFields);
+
+  return {
+    error,
+    data: data as ProfileUpdateData
+  };
 };
