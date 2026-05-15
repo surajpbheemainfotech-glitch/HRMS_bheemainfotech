@@ -1,8 +1,8 @@
 import sql from "../../config/database.config.js";
 import { buildDateFilter } from "../../services/commonFilter.service.js";
-import ApiResponse from "../../utilis/apiResponse.js";
+import ApiResponse from "../../utils/apiResponse.js";
 import { Request, Response } from "express";
-import { validateFields } from "../../utilis/validateFields.js";
+import { validateFields } from "../../utils/validateFields.js";
 import cloudinary from "../../config/cloud.config.js";
 
 
@@ -225,135 +225,6 @@ export const getAllEmployees = async (req: Request, res: Response) => {
 
   } catch (error: any) {
     return ApiResponse.error( res,  error.message || "Failed to fetch employees", 500);
-  }
-};
-
-export const getAllEmployeesAttendance = async (req: Request, res: Response) => {
-  const access_id = req.user?.user_id;
-
-  if (!access_id) {
-    return ApiResponse.error(res, "Access denied.", 400);
-  }
-
-  try {
-    const { employee_id, filter, from, to } = req.query as {
-      employee_id?: string;
-      filter?: string;
-      from?: string;
-      to?: string;
-    };
-
-    const userData = await sql`
-      SELECT r.name AS role
-      FROM users u
-      LEFT JOIN roles r ON u.role_id = r.role_id
-      WHERE u.user_id = ${access_id}
-      LIMIT 1
-    `;
-
-    const role = userData[0]?.role;
-
-    if (!["admin", "super_admin", "hr"].includes(role)) {
-      return ApiResponse.error(res, "Unauthorized", 403);
-    }
-
-    const dateFilter = buildDateFilter(filter, from, to, "check_in", "a");
-
-    let roleFilter = sql``;
-
-    let roleFilterCTE = sql``;
-
-    if (role === "admin") {
-      roleFilter = sql`AND LOWER(r.name) NOT IN ('admin','super_admin')`;
-      roleFilterCTE = sql`AND LOWER(r2.name) NOT IN ('admin','super_admin')`;
-    } else if (role === "hr") {
-      roleFilter = sql`AND LOWER(r.name) = 'employee'`;
-      roleFilterCTE = sql`AND LOWER(r2.name) = 'employee'`;
-    }
-
-    let employeeFilter = sql`WHERE 1=1`;
-    if (employee_id) {
-      employeeFilter = sql`${employeeFilter} AND e.employee_id = ${employee_id}`;
-    }
-
-    const employeesAttendance = await sql`
-      SELECT DISTINCT ON (e.employee_id)
-        e.employee_id, e.first_name, e.last_name,
-        a.check_in, a.check_out, a.total_hours,
-
-        CASE 
-          WHEN a.employee_id IS NOT NULL THEN 'present'
-          ELSE 'absent'
-        END AS status
-      FROM employees e
-      LEFT JOIN users u     ON u.employee_id = e.employee_id
-      LEFT JOIN roles r     ON r.role_id = u.role_id
-      LEFT JOIN attendance a
-      ON a.employee_id = e.employee_id
-        ${dateFilter}
-        ${employeeFilter}
-        ${roleFilter}
-      ORDER BY e.employee_id, a.check_in DESC
-    `;
-
-    const summaryData = await sql`
-      SELECT 
-        COUNT(DISTINCT e.employee_id) AS total,
-        COUNT(DISTINCT a.employee_id) AS present
-      FROM employees e
-      LEFT JOIN users u     ON u.employee_id = e.employee_id
-      LEFT JOIN roles r     ON r.role_id = u.role_id
-      LEFT JOIN attendance a
-      ON a.employee_id = e.employee_id
-        ${dateFilter}
-        ${employeeFilter}
-        ${roleFilter}
-    `;
-    const trendData = await sql`
-    WITH employee_total AS (
-    SELECT COUNT(DISTINCT e2.employee_id) AS total
-    FROM employees e2
-    LEFT JOIN users u2 ON u2.employee_id = e2.employee_id
-    LEFT JOIN roles r2 ON r2.role_id = u2.role_id
-    WHERE 1=1
-    ${roleFilterCTE}
-    ${employee_id ? sql`AND e2.employee_id = ${employee_id}` : sql``}
-  )
-  SELECT
-    TO_CHAR(DATE(a.check_in), 'YYYY-MM-DD') AS date,
-    COUNT(DISTINCT a.employee_id) AS present,
-    (SELECT total FROM employee_total) AS total
-  FROM attendance a
-  LEFT JOIN employees e ON e.employee_id = a.employee_id
-  LEFT JOIN users u     ON u.employee_id = e.employee_id
-  LEFT JOIN roles r     ON r.role_id = u.role_id
-  WHERE a.check_in IS NOT NULL
-  ${roleFilter}
-  ${employee_id ? sql`AND a.employee_id = ${employee_id}` : sql``}
-  ${dateFilter}
-  GROUP BY DATE(a.check_in)
-  ORDER BY date ASC
-`;
-
-    const total = Number(summaryData[0].total);
-    const present = Number(summaryData[0].present);
-
-    return ApiResponse.success(res, "Attendance fetched", {
-      attendance: employeesAttendance,
-      summary: {
-        present,
-        absent: total - present,
-      },
-      trend: trendData.map((t: any) => ({
-        date: t.date,
-        present: Number(t.present),
-        total: Number(t.total),
-      })),
-    });
-
-  } catch (error: any) {
-    console.error(error);
-    return ApiResponse.error(res, error.message || "Failed to fetch attendance", 500);
   }
 };
 

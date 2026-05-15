@@ -1,9 +1,9 @@
 import { Request, Response } from "express";
-import { validateFields } from "../../utilis/validateFields.js";
-import ApiResponse from "../../utilis/apiResponse.js";
+import { validateFields } from "../../utils/validateFields.js";
+import ApiResponse from "../../utils/apiResponse.js";
 import sql from "../../config/database.config.js";
 import bcrypt from "bcryptjs";
-import { createAuditLog } from "../../utilis/audit.logs.js";
+import { createAuditLog } from "../../utils/audit.logs.js";
 import { buildDateFilter } from "../../services/commonFilter.service.js";
 
 

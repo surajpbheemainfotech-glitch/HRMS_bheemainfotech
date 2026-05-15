@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import  sql  from "../config/database.config.js";
-import ApiResponse from "../utilis/apiResponse.js";
+import ApiResponse from "../utils/apiResponse.js";
 
 export const checkRole = (roles: string[]) => {
   return async (req: Request, res: Response, next: NextFunction) => {

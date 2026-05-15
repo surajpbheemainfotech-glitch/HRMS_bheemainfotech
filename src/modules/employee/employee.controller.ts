@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
-import ApiResponse from "../../utilis/apiResponse.js";
-import { validateFields } from "../../utilis/validateFields.js";
+import ApiResponse from "../../utils/apiResponse.js";
+import { validateFields } from "../../utils/validateFields.js";
 import sql from "../../config/database.config.js";
 import { buildDateFilter } from "../../services/commonFilter.service.js";
 

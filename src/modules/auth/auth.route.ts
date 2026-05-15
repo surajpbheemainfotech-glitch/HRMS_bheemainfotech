@@ -3,7 +3,8 @@ import {
     changePassword,
     login,
      logout,
-      refreshToken 
+      refreshToken, 
+      resetPassword
     } from './auth.controller.js'
 import { authorization } from '../../middlewares/auth.middleware.js'
 
@@ -15,5 +16,6 @@ authRouter.get("/refresh", refreshToken)
 authRouter.post('/login', login)
 authRouter.post("/logout",authorization, logout)
 authRouter.post("/change_password", changePassword);
+authRouter.post("/reset_password", resetPassword);
 
 export default authRouter

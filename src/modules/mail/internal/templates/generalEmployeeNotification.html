@@ -1,175 +1,176 @@
-<!-- =========================================================
-GENERAL EMPLOYEE NOTIFICATION TEMPLATE
-========================================================= -->
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <meta charset="UTF-8">
-  <title>Employee Notification</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Employee Notification – Bheema Infotech</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet" />
 </head>
+<body style="margin:0;padding:0;background:#f0ebe3;font-family:'DM Sans',sans-serif;-webkit-font-smoothing:antialiased;">
 
-<body style="background:#f0ebe3;font-family:'DM Sans',sans-serif;margin:0;padding:40px 0;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f0ebe3;padding:48px 16px;">
+    <tr>
+      <td align="center">
 
-<div style="max-width:620px;margin:auto;background:#ffffff;box-shadow:0 4px 24px rgba(0,0,0,0.08);">
+        <table width="620" cellpadding="0" cellspacing="0" border="0"
+          style="background:#ffffff;border-radius:2px;box-shadow:0 8px 40px rgba(90,15,46,0.10),0 2px 8px rgba(0,0,0,0.06);overflow:hidden;">
 
-  <!-- HEADER -->
-  <div
-    style="
-      padding:20px 36px;
-      border-bottom:1px solid #f0ebe3;
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-    "
-  >
+          <!-- TOP ACCENT BAR -->
+          <tr>
+            <td style="background:linear-gradient(90deg,#5A0F2E 0%,#8B1A4A 60%,#C4436A 100%);height:5px;font-size:0;line-height:0;">&nbsp;</td>
+          </tr>
 
-    <img
-      src="https://res.cloudinary.com/dnmleleho/image/upload/v1777628309/logo01_nba7cy.png"
-      style="height:40px;width:90px;"
-    >
+          <!-- HEADER -->
+          <tr>
+            <td style="padding:28px 40px 24px;border-bottom:1px solid #f0ebe3;">
+              <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td align="left" valign="middle">
+                    <img src="https://res.cloudinary.com/dnmleleho/image/upload/v1777628309/logo01_nba7cy.png"
+                      alt="Bheema Infotech" style="height:40px;width:90px;display:block;" />
+                  </td>
+                  <td align="right" valign="middle">
+                    <span style="display:inline-block;background:#f8f2ef;border:1px solid #e8d8d0;color:#5A0F2E;font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;padding:5px 12px;border-radius:2px;">
+                      Internal Notification
+                    </span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
 
-    <div style="font-size:12px;color:#9ca3af;">
-      Employee Notification
-    </div>
+          <!-- META ROW: Employee ID + Category Tags -->
+          <tr>
+            <td style="padding:20px 40px 0;">
+              <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td valign="middle">
+                    <span style="font-size:11px;color:#9ca3af;letter-spacing:1px;text-transform:uppercase;">Employee ID:&nbsp;</span>
+                    <span style="font-size:12px;font-weight:600;color:#5A0F2E;">{{employee_id}}</span>
+                    &nbsp;&nbsp;
+                    <span style="font-size:11px;color:#9ca3af;letter-spacing:1px;text-transform:uppercase;">To:&nbsp;</span>
+                    <span style="font-size:12px;font-weight:600;color:#5A0F2E;">{{recipient_mode}}</span>
+                    &nbsp;
+                    <span style="font-size:12px;color:#9ca3af;">{{recipient_group}}</span>
+                  </td>
+                  <td align="right" valign="middle">
+                    <span style="font-size:11px;color:#9ca3af;">{{categories}}</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
 
-  </div>
+          <!-- HERO -->
+          <tr>
+            <td style="padding:28px 40px 32px;">
+              <p style="margin:0 0 14px;font-size:11px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:#C4436A;">
+                Official Communication
+              </p>
+              <h1 style="margin:0 0 20px;font-family:'DM Serif Display',Georgia,serif;font-size:28px;line-height:1.3;color:#1a0a0f;font-weight:400;">
+                {{subject}}
+              </h1>
+              <table width="60" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:24px;">
+                <tr>
+                  <td style="background:linear-gradient(90deg,#5A0F2E,#C4436A);height:3px;border-radius:2px;font-size:0;">&nbsp;</td>
+                </tr>
+              </table>
 
-  <!-- BODY -->
-  <div style="padding:36px;">
+              <!-- Body -->
+              <p style="margin:0;font-size:15px;line-height:1.8;color:#4b5563;">
+                {{body}}
+              </p>
+            </td>
+          </tr>
 
-    <h2 style="font-family:'DM Serif Display',serif;color:#5A0F2E;margin-bottom:18px;">
-      {{subject}}
-    </h2>
+          <!-- ACTION REQUIRED CALLOUT -->
+          <tr>
+            <td style="padding:0 40px 28px;">
+              <table width="100%" cellpadding="0" cellspacing="0" border="0"
+                style="background:linear-gradient(135deg,#fdf7f5 0%,#f8f0ee 100%);border-left:4px solid #5A0F2E;border-radius:0 4px 4px 0;">
+                <tr>
+                  <td style="padding:22px 24px;">
+                    <p style="margin:0 0 10px;font-size:10px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:#5A0F2E;">
+                      ⚡ Action Required
+                    </p>
+                    <p style="margin:0;font-size:14px;color:#374151;line-height:1.75;">
+                      {{action_required}}
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
 
-    <p style="font-size:15px;line-height:1.8;color:#4b5563;margin-bottom:24px;">
-      {{body}}
-    </p>
+          <!-- ATTACHMENT NOTE -->
+          <tr>
+            <td style="padding:0 40px 28px;">
+              <table width="100%" cellpadding="0" cellspacing="0" border="0"
+                style="border:1px solid #ece7df;border-radius:4px;">
+                <tr>
+                  <td style="padding:16px 20px;">
+                    <table cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td style="padding-right:12px;font-size:20px;vertical-align:middle;">📎</td>
+                        <td valign="middle">
+                          <p style="margin:0 0 2px;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#9ca3af;">Attachment Note</p>
+                          <p style="margin:0;font-size:14px;color:#374151;line-height:1.6;">{{attachment_note}}</p>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
 
-    <!-- DETAILS TABLE -->
-    <table
-      width="100%"
-      cellpadding="0"
-      cellspacing="0"
-      border="0"
-      style="
-        border:1px solid #ece7df;
-        border-collapse:collapse;
-        margin-bottom:28px;
-      "
-    >
+          <!-- CLOSING REMARKS -->
+          <tr>
+            <td style="padding:0 40px 36px;">
+              <p style="margin:0;font-size:14px;color:#6b7280;line-height:1.75;font-style:italic;border-top:1px solid #f0ebe3;padding-top:20px;">
+                {{closing_remarks}}
+              </p>
+            </td>
+          </tr>
 
-      <tr>
-        <td colspan="2"
-          style="
-            background:#5A0F2E;
-            color:#ffffff;
-            padding:14px 20px;
-            font-size:13px;
-            letter-spacing:1px;
-            text-transform:uppercase;
-          "
-        >
-          Notification Details
-        </td>
-      </tr>
+          <!-- SIGNATURE -->
+          <tr>
+            <td style="padding:0 40px 36px;border-top:1px solid #f0ebe3;padding-top:28px;">
+              <p style="margin:0 0 4px;font-size:13px;color:#9ca3af;letter-spacing:1px;text-transform:uppercase;">Issued by,</p>
+              <p style="margin:0 0 2px;font-size:16px;font-weight:600;color:#1a0a0f;font-family:'DM Serif Display',serif;">HR Team</p>
+              <p style="margin:0;font-size:13px;color:#5A0F2E;font-weight:500;">Bheema Infotech Pvt. Ltd.</p>
+              <table width="48" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;">
+                <tr><td style="background:#5A0F2E;height:2px;border-radius:1px;font-size:0;">&nbsp;</td></tr>
+              </table>
+              <p style="margin:12px 0 0;font-size:12px;color:#9ca3af;line-height:1.6;">
+                This is an automated communication. Please do not reply directly to this email.
+              </p>
+            </td>
+          </tr>
 
-      <tr>
-        <td style="padding:14px 20px;background:#faf8f5;font-weight:600;">
-          Employee ID
-        </td>
+          <!-- COVER IMAGE -->
+          <tr>
+            <td style="padding:0;font-size:0;line-height:0;">
+              <img src="https://res.cloudinary.com/dnmleleho/image/upload/v1777628832/download_uclnpm.jpg"
+                alt="Bheema Infotech" width="620" style="width:100%;max-width:620px;display:block;" />
+            </td>
+          </tr>
 
-        <td style="padding:14px 20px;">
-          {{employee_id}}
-        </td>
-      </tr>
+          <!-- FOOTER -->
+          <tr>
+            <td style="background:#1a0a0f;padding:20px 40px;text-align:center;">
+              <p style="margin:0 0 6px;font-size:12px;color:#9ca3af;line-height:1.6;">© 2025 Bheema Infotech Pvt. Ltd. · All rights reserved.</p>
+              <p style="margin:0;font-size:11px;color:#6b7280;line-height:1.6;">This email and any attachments are confidential and intended solely for the named recipient.</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="background:linear-gradient(90deg,#5A0F2E 0%,#8B1A4A 60%,#C4436A 100%);height:4px;font-size:0;line-height:0;">&nbsp;</td>
+          </tr>
 
-      <tr>
-        <td style="padding:14px 20px;background:#faf8f5;font-weight:600;">
-          Recipient Mode
-        </td>
-
-        <td style="padding:14px 20px;">
-          {{recipient_mode}}
-        </td>
-      </tr>
-
-      <tr>
-        <td style="padding:14px 20px;background:#faf8f5;font-weight:600;">
-          Recipient Group
-        </td>
-
-        <td style="padding:14px 20px;">
-          {{recipient_group}}
-        </td>
-      </tr>
-
-      <tr>
-        <td style="padding:14px 20px;background:#faf8f5;font-weight:600;">
-          Categories
-        </td>
-
-        <td style="padding:14px 20px;">
-          {{categories}}
-        </td>
-      </tr>
-
-      <tr>
-        <td style="padding:14px 20px;background:#faf8f5;font-weight:600;">
-          Attachment Note
-        </td>
-
-        <td style="padding:14px 20px;">
-          {{attachment_note}}
-        </td>
-      </tr>
-
-      <tr>
-        <td style="padding:14px 20px;background:#faf8f5;font-weight:600;">
-          Action Required
-        </td>
-
-        <td style="padding:14px 20px;">
-          {{action_required}}
-        </td>
-      </tr>
-
-      <tr>
-        <td style="padding:14px 20px;background:#faf8f5;font-weight:600;">
-          Closing Remarks
-        </td>
-
-        <td style="padding:14px 20px;">
-          {{closing_remarks}}
-        </td>
-      </tr>
-
-    </table>
-
-  </div>
-
-  <!-- FOOTER -->
-  <div style="padding:10px 36px;">
-
-    <p style="margin:0;color:#5A0F2E;font-size:14px;">
-      Regards,<br>
-      <strong>HR Team</strong><br>
-      Bheema Infotech Pvt Ltd.
-    </p>
-
-  </div>
-
-  <!-- COVER -->
-  <div>
-    <img
-      src="https://res.cloudinary.com/dnmleleho/image/upload/v1777628832/download_uclnpm.jpg"
-      alt="cover"
-      style="width:100%;display:block;"
-    >
-  </div>
-
-</div>
+        </table>
+      </td>
+    </tr>
+  </table>
 
 </body>
 </html>

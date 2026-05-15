@@ -47,35 +47,27 @@ export const mapRole = async (
   department_id: string
 ) => {
 
-  if (employee_type === "INTERN") {
-
-    const internRole = await sql`
-      SELECT role_id
-      FROM roles
-      WHERE name = 'intern'
-      LIMIT 1
-    `;
-
-    if (internRole.length === 0) {
-      throw new Error("Intern role not found");
-    }
-
-    return internRole[0].role_id;
-  }
+  const roleName =
+    employee_type === "INTERN"
+      ? "intern"
+      : "employee";
 
   const roleMap = await sql`
-    SELECT r.role_id, r.name
+    SELECT r.role_id
     FROM department_roles dr
 
     JOIN roles r
       ON r.role_id = dr.role_id
+
     WHERE dr.department_id = ${department_id}
+      AND LOWER(r.name) = LOWER(${roleName})
+
     LIMIT 1
   `;
 
   if (roleMap.length === 0) {
     throw new Error(
-      "No role mapped for this department"
+      `${roleName} role not mapped for this department`
     );
   }
 
@@ -125,7 +117,7 @@ export const switch_position = async (
 
     }
 
-    return { success: true , message : ''};
+    return { success: true, message: '' };
 
   } catch (error) {
     console.log(error)
@@ -138,34 +130,32 @@ export const updateEmployeeDetails = async (
   employee_id: string,
   employee_data: UpdateData
 ) => {
+
+  console.log("data:", data);
+console.log("employee:", employee_data);
   try {
 
-    const department_id = await sql`
-    SELECT department_id 
-    FROM departments 
-    WHERE name = ${data.department}` ;
 
 
     const updatedData = {
-      email: data.email ?? employee_data.email,
       profile_image: data.profile_image ?? employee_data.profile_image,
       profile_public_key: data.profile_public_key ?? employee_data.profile_public_key,
-      job_title: data.job_title ?? employee_data.job_title,
-      department_id: department_id ?? employee_data.department_id,
+      job_title: data.job_title ?? employee_data.job_title, 
+      department_id : data.department_id ?? employee_data.department_id,
       salary: data.salary ?? employee_data.salary
     };
 
     await sql`
     UPDATE employees
-    SET email = ${updatedData.email}, profile_image = ${updatedData.profile_image},
-        profile_public_key = ${updatedData.profile_public_key},job_title = ${updatedData.job_title},
-        department_id = ${updatedData.department_id}, salary = ${updatedData.salary} 
+    SET  profile_image = ${updatedData.profile_image}, profile_public_key = ${updatedData.profile_public_key},
+         job_title = ${updatedData.job_title}, department_id = ${updatedData.department_id},
+         salary = ${updatedData.salary} 
     WHERE employee_id = ${employee_id}`;
 
-   return {success: true, message : ''}
+    return { success: true, message: '' }
 
   } catch (error) {
-  console.log(error)
-  return {success: false , message: error instanceof Error ? error.message : "Unknown error"}
+    console.log(error)
+    return { success: false, message: error instanceof Error ? error.message : "Unknown error" }
   }
 }

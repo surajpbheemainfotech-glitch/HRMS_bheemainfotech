@@ -1,56 +1,75 @@
-import sql from "../../config/database.config.js";
+import bcrypt from "bcryptjs";
+import sql from "../../config/database.config";
+import { Response } from "express";
 
-export const autoCheckIn = async (employee_id: number, ip: string) => {
-  const today = new Date().toLocaleDateString("en-CA", {
-    timeZone: "Asia/Kolkata",
-  });
+export const authenticateUser = async (
+  email: string,
+  password: string
+) => {
 
-  const result = await sql`
-    INSERT INTO attendance (
-      employee_id,
-      attendance_date,
-      check_in,
-      check_in_ip,
-      status
-    )
-    VALUES (
-      ${employee_id},
-      ${today},
-      NOW() AT TIME ZONE 'Asia/Kolkata',
-      ${ip},
-      'present'
-    )
-    ON CONFLICT (employee_id, attendance_date)
-    DO UPDATE SET
-      check_in = COALESCE(attendance.check_in, NOW()),
-      check_in_ip = EXCLUDED.check_in_ip,
-      status = 'present'
-    RETURNING check_in
+  const userData = await sql`
+    SELECT 
+      e.employee_id, e.first_name,
+      e.last_name, e.profile_image,
+      u.user_id, u.password_hash, u.is_attendance_required,
+      r.name as role
+
+    FROM employees e
+    JOIN users u
+      ON e.employee_id = u.employee_id
+
+    JOIN roles r
+      ON u.role_id = r.role_id
+
+    WHERE e.email = ${email}
+      AND u.is_active = TRUE
+      AND e.status = 'active'
   `;
 
-  return result[0].check_in;
-};
-
-export const autoCheckOut = async (employee_id: number, ip: string, totalHoursDecimal: Number) => {
-  const today = new Date().toLocaleDateString("en-CA", {
-    timeZone: "Asia/Kolkata",
-  });
-
-  const result = await sql`
-    UPDATE attendance
-    SET
-      check_out = NOW() AT TIME ZONE 'Asia/Kolkata',
-      check_out_ip = ${ip},
-      total_hours = ${totalHoursDecimal}
-    WHERE employee_id = ${employee_id}
-      AND attendance_date = ${today}
-      AND check_in IS NOT NULL
-    RETURNING attendance_id
-  `;
-
-  if (result.length === 0) {
-    throw new Error("Check-in not found for today");
+  if (userData.length === 0) {
+    throw new Error("Unauthorized");
   }
 
-  return result[0];
+  const user = userData[0];
+
+  const isMatch = await bcrypt.compare(
+    password,
+    user.password_hash
+  );
+
+  if (!isMatch) {
+    throw new Error("Invalid password");
+  }
+
+  return user;
+};
+
+export const setAuthCookies = (
+  res: Response,
+  accessToken: string,
+  refreshToken: string
+) => {
+
+  res.cookie( "accessToken", accessToken,
+    {
+      httpOnly: true,
+      secure:
+        process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 15 * 60 * 1000,
+    }
+  );
+
+  res.cookie( "refreshToken", refreshToken,
+    {
+      httpOnly: true,
+      secure:
+        process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge:
+        24 * 60 * 60 * 1000,
+    }
+  );
 };

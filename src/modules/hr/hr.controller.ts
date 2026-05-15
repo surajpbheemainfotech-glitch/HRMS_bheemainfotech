@@ -1,17 +1,18 @@
 import { Request, Response } from "express";
 import sql from "../../config/database.config.js";
-import ApiResponse from "../../utilis/apiResponse.js";
-import { validateFields } from "../../utilis/validateFields.js";
-import { createAuditLog } from "../../utilis/audit.logs.js";
+import ApiResponse from "../../utils/apiResponse.js";
+import { validateFields } from "../../utils/validateFields.js";
+import { createAuditLog } from "../../utils/audit.logs.js";
 import cloudinary from "../../config/cloud.config.js";
 import bcrypt from "bcryptjs";
-import { 
-  add_as_employee, 
-  add_as_intern, 
-  mapRole, 
-  switch_position, 
+import {
+  add_as_employee,
+  add_as_intern,
+  mapRole,
+  switch_position,
   updateEmployeeDetails
 } from "./hr.service.js";
+import { validateProfileUpdate } from "./hr.validator.js";
 
 //employees
 
@@ -580,110 +581,58 @@ export const finalizeInterview = async (req: Request, res: Response) => {
   }
 }
 
-export const resetPassword = async (req: Request, res: Response) => {
-  try {
-    const body = validateFields(req.body, ["email"]);
-
-    if (body.error) {
-      return ApiResponse.error(res, body.error, 400);
-    }
-
-    const data = body.data;
-
-    const user = await sql`
-      SELECT user_id, email
-      FROM users
-      WHERE email = ${data.email}
-    `;
-
-    if (user.length === 0) {
-      return ApiResponse.error(res, "User not found.", 404);
-    }
-
-    const defaultPassword = "Bheema@123";
-
-    const hashedPassword = await bcrypt.hash(defaultPassword, 10);
-
-    await sql`
-      UPDATE users
-      SET password_hash = ${hashedPassword}
-      WHERE email = ${data.email}
-    `;
-
-    return ApiResponse.success(
-      res,
-      "Password reset successfully.",
-      {
-        email: data.email,
-        default_password: defaultPassword,
-      }
-    );
-
-  } catch (error) {
-    console.error(error);
-    return ApiResponse.error(res, "Server error", 500);
-  }
-};
-
 export const updateProfile = async (req: Request, res: Response) => {
-  console.log(req.body)
+
   try {
+
     const { employee_id } = req.params;
 
     if (!employee_id) {
       return ApiResponse.error(res, "Select employee.", 400);
     }
 
-    const { switch_to } = req.body;
-
-    const requiredFields = [
-      "switch_to", "email", "profile_image", "profile_public_key", "job_title", "department",
-    ];
-
-    if (switch_to === "PAID") {
-      requiredFields.push("stipend");
-    }
-
-    if (switch_to === "FULL_TIME") {
-      requiredFields.push("salary");
-    }
-
-    const { error, data } = validateFields(req.body, requiredFields);
-
-    if (error) {
-      return ApiResponse.error(res, error, 400);
-    }
-
     const employee = await sql`
       SELECT 
-        email, profile_image, job_title,
-        department_id, salary, profile_public_key
+        email, profile_image, job_title, department_id,
+        salary, profile_public_key
       FROM employees
       WHERE employee_id = ${employee_id}
       LIMIT 1
     `;
 
     if (!employee.length) {
-      return ApiResponse.error( res, "Employee is not active", 400 );
+      return ApiResponse.error(res, "Employee is not active", 400);
+    }
+
+    const { error, data } = validateProfileUpdate(
+                            req.body,
+                            employee[0].profile_image
+                            );
+
+    if (error) {
+      return ApiResponse.error( res, error, 400 );
     }
 
     let result;
     let responseMessage = "";
 
-    if (["PAID", "FULL_TIME"].includes(data.switch_to)) {
-      result = await switch_position (
+    if ( ["PAID", "FULL_TIME"] .includes(data.switch_to) ) {
+
+      result = await switch_position(
         data.switch_to,
         data.salary,
         employee_id
       );
 
-      responseMessage = "Employee type";
+      responseMessage =  "Employee type";
+
     } else {
+
       result = await updateEmployeeDetails(
-        data,
-        employee_id,
-        employee[0]
-      );
+          data,
+          employee_id,
+          employee[0]
+        );
 
       responseMessage = "Profile";
     }
@@ -695,8 +644,9 @@ export const updateProfile = async (req: Request, res: Response) => {
     return ApiResponse.success( res, `${responseMessage} updated successfully`, 200);
 
   } catch (error) {
-    console.error("updateProfile error:", error);
-    return ApiResponse.error( res, "Internal server error", 500);
+
+    console.error( "updateProfile error:",  error);
+    return ApiResponse.error( res, "Internal server error", 500 );
   }
 };
 
