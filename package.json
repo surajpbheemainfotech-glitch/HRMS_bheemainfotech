@@ -9,8 +9,11 @@
   "scripts": {
     "dev": "nodemon",
     "test": "jest",
-    "build": "npx tsc",
-    "start": "npm run build && node dist/server.js"
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "start:fresh": "npm run build && node dist/server.js",
+    "clean": "rm -rf dist",
+    "rebuild": "npm run clean && npm run build"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
