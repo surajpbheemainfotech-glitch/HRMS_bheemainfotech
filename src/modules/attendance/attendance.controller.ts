@@ -130,54 +130,55 @@ export const checkOut = async (req: Request, res: Response) => {
   }
 };
 
-export const getTodayAttendanceStatus = async ( req: Request, res: Response) => {
-
+export const getTodayAttendanceStatus = async ( req: Request,  res: Response ) => {
   try {
+    const user_id = req.user?.user_id;
+    const employee_id = req.params.employee_id || user_id;
 
-    const user_id =  req.user?.user_id;
-    const employee_id = req.params.employee_id
-
-    if (!employee_id && !user_id) {
-      return ApiResponse.error( res, "Unauthorized", 400);
+    if (!employee_id) {
+      return ApiResponse.error(res, "Unauthorized", 401);
     }
 
-    const today = new Date().toLocaleDateString("en-CA",
-      {
-        timeZone: "Asia/Kolkata",
-      }
-    );
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+    }).format(new Date());
 
     const attendance = await sql`
       SELECT
-        attendance_id, check_in, check_out
+        attendance_id,  employee_id,
+        attendance_date,  check_in,  check_out
       FROM attendance
       WHERE employee_id = ${employee_id}
       AND attendance_date = ${today}
+      ORDER BY attendance_id DESC
       LIMIT 1
     `;
 
     if (!attendance.length) {
-
       return ApiResponse.success(res, "Attendance status", {
         is_checked_in: false,
         attendance_id: null,
         check_in: null,
+        check_out: null,
+        attendance_date: today,
       });
     }
 
     const data = attendance[0];
 
-    return ApiResponse.success( res, "Attendance status",
-      {
-        is_checked_in: !!data.check_in ,
-        attendance_id: data.attendance_id,
-        check_in: data.check_in,
-      }
-    );
+    const is_checked_in = !!data.check_in && !data.check_out;
 
+    return ApiResponse.success(res, "Attendance status", {
+      is_checked_in,
+      attendance_id: data.attendance_id,
+      employee_id: data.employee_id,
+      attendance_date: data.attendance_date,
+      check_in: data.check_in,
+      check_out: data.check_out,
+    });
   } catch (error: any) {
+    console.error("getTodayAttendanceStatus error:", error);
 
-    console.error("getTodayAttendanceStatus error:", error );
     return ApiResponse.error( res, error.message || "Failed to fetch attendance status", 500);
   }
 };

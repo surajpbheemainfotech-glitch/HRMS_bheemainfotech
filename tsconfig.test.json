@@ -5,6 +5,7 @@
     "moduleResolution": "node"
   },
   "include": [
+    "src/types/**/*.d.ts",
     "src/tests/**/*",
     "src/**/*.test.ts",
     "src/**/*.spec.ts"
