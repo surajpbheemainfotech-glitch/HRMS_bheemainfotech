@@ -8,88 +8,120 @@ import { buildDateFilter } from "../../services/commonFilter.service.js";
 
 
 
-export const addStaff = async (req: Request, res: Response) => {
+export const addStaff = async ( req: Request,  res: Response ) => {
   try {
     const manager_id = req.user?.user_id;
 
     if (!manager_id) {
-      return ApiResponse.error(res, "Access denied.", 400);
+      return ApiResponse.error(   res, "Access denied.", 400 );
     }
 
-    const result = validateFields(req.body,
-      [
-        "first_name", "last_name", "email", "phone", "password", "hire_date",
-        "job_title", "department_id", "salary", "date_of_birth", "profile_image", "profile_public_key"
-      ]);
+    const result = validateFields(req.body, [
+      "first_name",  "last_name", "email", "phone",
+      "password", "hire_date",  "job_title",  "department_id",
+      "salary", "date_of_birth", "profile_image",
+      "profile_public_key", "role",
+    ]);
 
     if (result.error) {
-      return ApiResponse.error(res, result.error, 400);
+      return ApiResponse.error(res, result.error, 400 );
     }
 
     const data = result.data;
 
+    if (
+      data.role.toLowerCase() === "intern"
+    ) {
+      return ApiResponse.error(
+        res,
+        "Admins cannot create interns",
+        403
+      );
+    }
+
     const existing = await sql`
-      SELECT employee_id FROM employees WHERE email = ${data.email}
+      SELECT employee_id
+      FROM employees
+      WHERE email = ${data.email}
     `;
 
     if (existing.length > 0) {
-      return ApiResponse.error(res, "Email already exists", 400);
+      return ApiResponse.error( res, "Email already exists", 400 );
     }
 
-    const hashedPassword = await bcrypt.hash(data.password, 10);
+    const hashedPassword =
+      await bcrypt.hash(data.password, 10);
 
     const emp = await sql`
       INSERT INTO employees (
-        first_name, last_name, email, phone, hire_date,
-        job_title, department_id, salary, manager_id, profile_image, profile_public_key, date_of_birth
+        first_name, last_name, email,
+        phone, hire_date, job_title,
+        department_id, salary, manager_id,
+        profile_image, profile_public_key, date_of_birth
       )
       VALUES (
-        ${data.first_name}, ${data.last_name}, ${data.email}, ${data.phone}, ${data.hire_date},
-        ${data.job_title}, ${data.department_id}, ${data.salary}, ${manager_id}, ${data.profile_image}, 
-        ${data.profile_public_key}, ${data.date_of_birth}
+        ${data.first_name}, ${data.last_name}, ${data.email},
+        ${data.phone}, ${data.hire_date}, ${data.job_title},
+        ${data.department_id},  ${data.salary}, ${manager_id},
+        ${data.profile_image}, ${data.profile_public_key}, ${data.date_of_birth}
       )
       RETURNING employee_id
     `;
 
-    const employeeId = emp[0].employee_id;
+    const employeeId =
+      emp[0].employee_id;
 
     const roleMap = await sql`
-      SELECT role_id
-      FROM department_roles
-      WHERE department_id = ${data.department_id}
+      SELECT r.role_id
+      FROM department_roles dr
+      JOIN roles r
+        ON r.role_id = dr.role_id
+      WHERE
+        dr.department_id =
+          ${data.department_id}
+      AND LOWER(r.name) =
+          LOWER(${data.role})
+      LIMIT 1
     `;
 
     if (roleMap.length === 0) {
-      return ApiResponse.error(
-        res,
-        "No role mapped for this department",
-        500
-      );
+      return ApiResponse.error( res, "No role mapped for this department",  500);
     }
 
-    const role_id = roleMap[0].role_id;
+    const role_id =
+      roleMap[0].role_id;
 
     await sql`
       INSERT INTO users (
-        employee_id,
-        email,
-        password_hash,
-        role_id
+        employee_id,  email, password_hash, role_id
       )
       VALUES (
-        ${employeeId},
-        ${data.email},
-        ${hashedPassword},
-        ${role_id}
+        ${employeeId},${data.email}, ${hashedPassword}, ${role_id}
       )
     `;
 
-    return ApiResponse.success(res, "Staff added successfully", {
-      employee_id: employeeId
-    });
+    await sql`
+      INSERT INTO leave_balances (
+        employee_id, leave_type_id, remaining_days
+      )
+      SELECT
+        ${employeeId}, leave_type_id, max_days_per_year
+      FROM leave_types
+    `;
 
+    await createAuditLog( manager_id, "ADD_STAFF","employees",  employeeId);
+
+    return ApiResponse.success(
+      res,
+      "Staff added successfully",
+      {
+        employee_id: employeeId,
+      }
+    );
   } catch (error: any) {
-    return ApiResponse.error(res, error.message || "Server error.", 500);
+    console.error(error);
+
+    return ApiResponse.error( res, error.message || "Server error.",500);
   }
 };
 
