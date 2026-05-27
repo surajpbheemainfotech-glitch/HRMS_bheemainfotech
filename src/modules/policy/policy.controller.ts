@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
-import { ApiResponse, validateFields } from "../mail";
-import sql from "../../config/database.config";
+import sql from "../../config/database.config.js";
+import {validateFields} from "../../utils/validateFields.js"
+import ApiResponse from "../../utils/apiResponse.js"
 
 export const addPolicy = async (req: Request, res: Response) => {
 

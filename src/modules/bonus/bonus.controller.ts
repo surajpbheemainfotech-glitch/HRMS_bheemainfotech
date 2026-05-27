@@ -1,8 +1,9 @@
 import { Request, Response } from "express";
-import { ApiResponse, validateFields } from "../mail";
-import { addBonusData } from "./bonus.service";
-import sql from "../../config/database.config";
-import { buildDateFilter } from "../../services/commonFilter.service";
+import {validateFields} from "../../utils/validateFields.js"
+import ApiResponse from "../../utils/apiResponse.js"
+import { addBonusData } from "./bonus.service.js";
+import sql from "../../config/database.config.js";
+import { buildDateFilter } from "../../services/commonFilter.service.js";
 
 export const addBonus = async (req: Request, res: Response) => {
 

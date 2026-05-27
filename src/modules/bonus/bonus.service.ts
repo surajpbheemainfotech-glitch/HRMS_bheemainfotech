@@ -1,4 +1,4 @@
-import sql from "../../config/database.config"
+import sql from "../../config/database.config.js"
 
 interface data {
     employee_id: number,
