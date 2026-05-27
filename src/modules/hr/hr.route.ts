@@ -3,7 +3,7 @@ import { authorization } from '../../middlewares/auth.middleware.js'
 import { checkRole } from '../../middlewares/checkrole.middleware.js'
 import {
     addEmployee, updateProfile,
-    finalizeInterview, getAllInterviews, scheduleInterview, getapplicants,
+    finalizeInterview, getAllInterviews, scheduleInterview,
     getBirthdays, getDashboardSummary, createAnnouncement,
     updateRequestStatus, getAllRequests, getPendingLeaveRequests, updateLeaveStatus,
     uploadEmployeeDocument, removeEmployeeDocument, getDocumentByEmployeeId
@@ -26,7 +26,6 @@ hrRouter.get("/birthdays", getBirthdays)
 hrRouter.get("/get_leave_request", getPendingLeaveRequests)
 hrRouter.get("/emp_reqs", getAllRequests)
 hrRouter.get("/interviews", getAllInterviews)
-hrRouter.get("/applicants", getapplicants)
 hrRouter.get("/get_docs/:employee_id/documents", getDocumentByEmployeeId)
 
 hrRouter.patch("/update_leave_status/:leave_id", updateLeaveStatus)

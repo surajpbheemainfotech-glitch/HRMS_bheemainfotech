@@ -7,7 +7,6 @@ import {
     getAllEmployees,
     getAllLeavesForHR,
     getAnnouncements,
-    getCompanyPolicies,
     getDepartments,
     getEmployeeDailyTask,
 } from './core.controller.js'
@@ -23,7 +22,6 @@ sharedRouter.get("/departments", getDepartments);
 sharedRouter.get("/leaves", getAllLeavesForHR);
 
 sharedRouter.get("/announcements", getAnnouncements)
-sharedRouter.get("/policies", getCompanyPolicies)
 sharedRouter.get("/tasks", getEmployeeDailyTask);
 
 sharedRouter.post("/remove_file", deleteFile)

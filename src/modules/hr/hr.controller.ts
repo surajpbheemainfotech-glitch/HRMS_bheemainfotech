@@ -10,7 +10,8 @@ import {
   add_as_intern,
   mapRole,
   switch_position,
-  updateEmployeeDetails
+  updateEmployeeDetails,
+  updateStatus
 } from "./hr.service.js";
 import { asString, validateProfileUpdate } from "./hr.validator.js";
 import { UpdateData } from "./hr.types.js";
@@ -203,15 +204,21 @@ export const getPendingLeaveRequests = async (req: Request, res: Response) => {
   try {
 
     const leaves = await sql`
-      SELECT 
-        l.leave_id, l.employee_id, l.start_date, l.end_date,
-        l.total_days, l.reason, l.status, l.applied_at,
-        e.first_name, e.last_name
-      FROM leaves l
-      JOIN employees e ON l.employee_id = e.employee_id
-      WHERE l.status = 'pending'
-      ORDER BY l.applied_at DESC
-    `;
+  SELECT 
+    l.leave_id, l.employee_id, l.start_date, l.end_date,
+    l.total_days, l.reason, l.status, l.applied_at,
+    e.first_name, e.last_name,
+    lt.name AS leave_type,
+    COALESCE(lb.remaining_days, 0) AS remaining_balance
+  FROM leaves l
+  JOIN employees e ON l.employee_id = e.employee_id
+  JOIN leave_types lt ON l.leave_type_id = lt.leave_type_id
+  LEFT JOIN leave_balances lb 
+    ON lb.employee_id = l.employee_id 
+    AND lb.leave_type_id = l.leave_type_id
+  WHERE l.status = 'pending'
+  ORDER BY l.applied_at DESC
+`
 
     return ApiResponse.success(res, "Pending leave requests fetched", {
       count: leaves.length,
@@ -238,65 +245,18 @@ export const updateLeaveStatus = async (req: Request, res: Response) => {
       return ApiResponse.error(res, "Invalid status", 400);
     }
 
-    const leaveData = await sql`
-      SELECT employee_id, leave_type_id, total_days, status
-      FROM leaves
-      WHERE leave_id = ${leave_id}
-    `;
-
-    if (leaveData.length === 0) {
-      return ApiResponse.error(res, "Leave not found", 404);
-    }
-
-    const leave = leaveData[0];
-
-    if (leave.status !== "pending") {
-      return ApiResponse.error(res, "Leave already processed", 400);
-    }
-
-    if (status === "approved") {
-      const balance = await sql`
-        SELECT remaining_days
-        FROM leave_balances
-        WHERE employee_id = ${leave.employee_id}
-        AND leave_type_id = ${leave.leave_type_id}
-      `;
-
-      if (
-        balance.length === 0 ||
-        balance[0].remaining_days < leave.total_days
-      ) {
-        return ApiResponse.error(res, "Insufficient leave balance", 400);
-      }
-
-      await sql`
-        UPDATE leave_balances
-        SET 
-          remaining_days = remaining_days - ${leave.total_days},
-          updated_at = CURRENT_TIMESTAMP
-        WHERE employee_id = ${leave.employee_id}
-        AND leave_type_id = ${leave.leave_type_id}
-      `;
-    }
-
-    const updatedLeave = await sql`
-      UPDATE leaves
-      SET 
-        status = ${status},
-        approved_by = ${userId},
-        approved_at = CURRENT_TIMESTAMP
-      WHERE leave_id = ${leave_id}
-      RETURNING *
-    `;
-
-    await createAuditLog(userId, "UPDATE_LEAVE_STATUS", "leaves", Number(leave_id));
-
-    return ApiResponse.success(res, "Leave status updated", {
-      leave: updatedLeave[0]
+    const result = await updateStatus({
+      userId,
+      leaveId: Number(leave_id),
+      status,
     });
 
-  } catch (error) {
-    return ApiResponse.error(res, "Server error", 500);
+    return ApiResponse.success(res, result.message, result.data);
+
+  } catch (error: any) {
+    console.log(error);
+
+    return ApiResponse.error(res, error.message || "Server error", 500);
   }
 };
 
@@ -304,66 +264,62 @@ export const updateLeaveStatus = async (req: Request, res: Response) => {
 
 export const getDashboardSummary = async (req: Request, res: Response) => {
   try {
-    const [
-      employeeRes,
-      interviewRes,
-      attendanceRes,
-      requestRes
-    ] = await Promise.all([
+   const [mainRes, requestRes] = await Promise.all([
 
-      sql`
-        SELECT COUNT(*)::int AS total
-        FROM employees
-        WHERE job_title != 'Super Admin'
-        AND job_title != 'Admin';
-        `,
+  sql`
+    SELECT
+      (SELECT COUNT(*)::int FROM employees WHERE job_title NOT IN ('Super Admin', 'Admin')) AS employees,
 
-      sql`
-        SELECT 
-          COUNT(*) FILTER (WHERE status = 'scheduled')::int AS scheduled,
-          COUNT(*) FILTER (WHERE status = 'completed')::int AS completed,
-          COUNT(*)::int AS total
-        FROM interviews
-      `,
+      (SELECT COUNT(*) FILTER (WHERE status = 'scheduled')::int FROM interviews) AS interviews_scheduled,
+      (SELECT COUNT(*) FILTER (WHERE status = 'completed')::int FROM interviews) AS interviews_completed,
+      (SELECT COUNT(*)::int FROM interviews) AS interviews_total,
 
-      sql`
-          SELECT
-            COUNT(DISTINCT e.employee_id)::int                                    AS total,
-            COUNT(DISTINCT a.employee_id)::int                                    AS present,
-            (COUNT(DISTINCT e.employee_id) - COUNT(DISTINCT a.employee_id))::int  AS absent
-          FROM employees e
-          LEFT JOIN users u     ON u.employee_id = e.employee_id
-          LEFT JOIN roles r     ON r.role_id = u.role_id
-          LEFT JOIN attendance a
-          ON  a.employee_id = e.employee_id
-          AND DATE(a.check_in) = CURRENT_DATE
-          WHERE LOWER(r.name) NOT IN ('admin', 'super_admin')
-        `,
+      (SELECT COUNT(DISTINCT e.employee_id)::int
+        FROM employees e
+        JOIN users u ON u.employee_id = e.employee_id
+        JOIN roles r ON r.role_id = u.role_id
+        WHERE LOWER(r.name) NOT IN ('admin', 'super_admin')) AS attendance_total,
 
-      sql`
-        SELECT COUNT(*)::int AS total
-        FROM employee_requests
-        WHERE status = 'pending'
-      `
-    ])
+      (SELECT COUNT(DISTINCT a.employee_id)::int
+        FROM attendance a
+        JOIN users u ON u.employee_id = a.employee_id
+        JOIN roles r ON r.role_id = u.role_id
+        WHERE DATE(a.check_in) = CURRENT_DATE
+        AND LOWER(r.name) NOT IN ('admin', 'super_admin')) AS attendance_present
+  `,
 
-    return ApiResponse.success(res, "Dashboard summary", {
-      employees: employeeRes[0]?.total || 0,
+  sql`
+    SELECT
+      (SELECT COUNT(*)::int FROM leaves WHERE status = 'pending')          AS leave_requests,
+      (SELECT COUNT(*)::int FROM employee_requests WHERE status = 'open')  AS employee_requests
+  `
 
-      interviews: {
-        scheduled: interviewRes[0]?.scheduled || 0,
-        completed: interviewRes[0]?.completed || 0,
-        total: interviewRes[0]?.total || 0,
-      },
+])
 
-      attendance: {
-        present: attendanceRes[0]?.present || 0,
-        absent: attendanceRes[0]?.absent || 0,
-        total: attendanceRes[0]?.total || 0,
-      },
+const total    = mainRes[0].attendance_total   || 0
+const present  = mainRes[0].attendance_present || 0
 
-      requests: requestRes[0]?.total || 0,
-    }, 200)
+return ApiResponse.success(res, "Dashboard summary", {
+  employees: mainRes[0].employees || 0,
+
+  interviews: {
+    scheduled: mainRes[0].interviews_scheduled || 0,
+    completed: mainRes[0].interviews_completed || 0,
+    total:     mainRes[0].interviews_total     || 0,
+  },
+
+  attendance: {
+    present,
+    absent: total - present,
+    total,
+  },
+
+  requests: {
+    leave:    requestRes[0].leave_requests    || 0,
+    employee: requestRes[0].employee_requests || 0,
+    total:    (requestRes[0].leave_requests || 0) + (requestRes[0].employee_requests || 0),
+  },
+}, 200)
 
   } catch (error) {
     console.log(error)
@@ -586,11 +542,11 @@ export const updateProfile = async (req: Request, res: Response) => {
   try {
 
     const employee_id: string = asString(req.params.employee_id);
- 
+
     if (!employee_id) {
       return ApiResponse.error(res, "Select employee.", 400);
     }
- 
+
     const employee = await sql`
       SELECT 
         email, profile_image, job_title, department_id,
@@ -599,52 +555,52 @@ export const updateProfile = async (req: Request, res: Response) => {
       WHERE employee_id = ${employee_id}
       LIMIT 1
     `;
- 
+
     if (!employee.length) {
       return ApiResponse.error(res, "Employee is not active", 400);
     }
- 
+
     const { error, data } = validateProfileUpdate(
       req.body,
       employee[0].profile_image
     ) as unknown as { error: string | null; data: Record<string, string> & { salary?: number } };
- 
+
     if (error) {
       return ApiResponse.error(res, error, 400);
     }
- 
+
     const switchTo = asString(data.switch_to) as "PAID" | "FULL_TIME" | "";
- 
+
     let result;
     let responseMessage = "";
- 
+
     if (switchTo === "PAID" || switchTo === "FULL_TIME") {
- 
+
       result = await switch_position(
         switchTo,
         data.salary!,
         employee_id
       );
- 
+
       responseMessage = "Employee type";
- 
+
     } else {
- 
+
       result = await updateEmployeeDetails(
         data as unknown as UpdateData,
         employee_id,
         employee[0]
       );
- 
+
       responseMessage = "Profile";
     }
- 
+
     if (!result.success) {
       return ApiResponse.error(res, result.message, 400);
     }
- 
+
     return ApiResponse.success(res, `${responseMessage} updated successfully`, 200);
- 
+
   } catch (error) {
     console.error("updateProfile error:", error);
     return ApiResponse.error(res, "Internal server error", 500);

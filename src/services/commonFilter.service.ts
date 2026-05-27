@@ -5,7 +5,7 @@ export const buildDateFilter = (
   from?: string,
   to?: string,
   column: "check_in" | "task_date" | "created_at" = "check_in",
-  alias: "a" | "et" | "l" = "a"
+  alias: "a" | "et" | "b" |"l" = "a"
 ) => {
 
   const colMap = {
@@ -21,6 +21,7 @@ export const buildDateFilter = (
       a: sql`a.created_at`,
       et: sql`et.created_at`,
       l: sql`l.created_at`,
+      b: sql`b.created_at`
     },
   };
 

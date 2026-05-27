@@ -4,7 +4,7 @@ import { ApiResponse } from "../mail/index.js";
 import { buildDateFilter } from "../../services/commonFilter.service.js";
 
 export const checkIn = async (req: Request, res: Response) => {
-console.log(req.body)
+  console.log(req.body)
   try {
 
     const user_id = req.user?.user_id;
@@ -24,37 +24,24 @@ console.log(req.body)
       }
     );
 
-    const result = await sql`
-      INSERT INTO attendance (
-        employee_id, attendance_date,
-        check_in, check_in_ip, status
-      )
-      VALUES (
-        ${employee_id}, ${attendanceDate},
-        NOW() AT TIME ZONE 'Asia/Kolkata',
-        ${ip}, 'present'
-      )
-      ON CONFLICT (
-        employee_id,
-        attendance_date
-      )
-
-      DO UPDATE SET
-        check_in = COALESCE(
-          attendance.check_in,
-          EXCLUDED.check_in
-        ),
-        check_in_ip =
-          EXCLUDED.check_in_ip,
-        status = 'present'
-
-      RETURNING
-        attendance_id,
-        attendance_date,
-        check_in,
-        status
-    `;
-console.log(result[0])
+const result = await sql`
+  INSERT INTO attendance (
+    employee_id, attendance_date,
+    check_in, check_in_ip, status
+  )
+  VALUES (
+    ${employee_id}, ${attendanceDate},
+    NOW() AT TIME ZONE 'UTC',
+    ${ip}, 'present'
+  )
+  ON CONFLICT (employee_id, attendance_date)
+  DO UPDATE SET
+    check_in = COALESCE(attendance.check_in, EXCLUDED.check_in),
+    check_in_ip = EXCLUDED.check_in_ip,
+    status = 'present'
+  RETURNING attendance_id, attendance_date, check_in, status
+`;
+    console.log(result[0])
     return ApiResponse.success(res, "Check-in successful", result[0], 200);
 
   } catch (error: any) {
@@ -96,6 +83,8 @@ export const checkOut = async (req: Request, res: Response) => {
       LIMIT 1
     `;
 
+
+
     if (!attendance.length || !attendance[0].check_in) {
       return ApiResponse.error(res, "Check-in not found for today", 400);
     }
@@ -110,16 +99,20 @@ export const checkOut = async (req: Request, res: Response) => {
       ).toFixed(2)
     );
 
+
     const result = await sql`
-      UPDATE attendance
-      SET check_out = NOW() AT TIME ZONE 'Asia/Kolkata',
-        check_out_ip = ${ip}, total_hours = ${totalHoursDecimal}
-      WHERE attendance_id = ${attendance[0].attendance_id}
-      RETURNING
-        attendance_id, attendance_date,
-        check_in, check_out,
-        total_hours, status
-    `;
+  UPDATE attendance
+  SET
+    check_out = NOW() AT TIME ZONE 'UTC',
+    check_out_ip = ${ip},
+    total_hours = ROUND(
+      EXTRACT(EPOCH FROM (NOW() AT TIME ZONE 'UTC' - check_in)) / 3600
+    , 2)
+  WHERE attendance_id = ${attendance[0].attendance_id}
+  RETURNING
+    attendance_id, attendance_date,
+    check_in, check_out, total_hours, status
+`;
 
     return ApiResponse.success(res, "Check-out successful", result[0]);
 
@@ -130,7 +123,7 @@ export const checkOut = async (req: Request, res: Response) => {
   }
 };
 
-export const getTodayAttendanceStatus = async ( req: Request,  res: Response ) => {
+export const getTodayAttendanceStatus = async (req: Request, res: Response) => {
   try {
     const user_id = req.user?.user_id;
     const employee_id = req.params.employee_id || user_id;
@@ -179,7 +172,7 @@ export const getTodayAttendanceStatus = async ( req: Request,  res: Response ) =
   } catch (error: any) {
     console.error("getTodayAttendanceStatus error:", error);
 
-    return ApiResponse.error( res, error.message || "Failed to fetch attendance status", 500);
+    return ApiResponse.error(res, error.message || "Failed to fetch attendance status", 500);
   }
 };
 

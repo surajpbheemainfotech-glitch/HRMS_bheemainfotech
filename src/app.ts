@@ -11,6 +11,8 @@ import mailRouter from "./modules/mail/mail.route.js";
 import jobRouter from "./modules/job/job.route.js";
 import payrollRouter from "./modules/payroll/payroll.route.js";
 import attendanceRouter from "./modules/attendance/attendance.route.js";
+import bonusRouter from "./modules/bonus/bonus.route.js";
+import policyRouter from "./modules/policy/policy.route.js";
 
 const app = express();
 
@@ -67,6 +69,8 @@ app.use("/api/mail", mailRouter)
 app.use("/api/job", jobRouter)
 app.use("/api/payroll", payrollRouter)
 app.use("/api/attendance", attendanceRouter )
+app.use("/api/bonus", bonusRouter)
+app.use("/api/policy", policyRouter)
 
 app.use("*", (req: Request, res: Response) => {
   res.status(404).json({

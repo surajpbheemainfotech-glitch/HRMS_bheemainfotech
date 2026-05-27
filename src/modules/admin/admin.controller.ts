@@ -260,36 +260,6 @@ export const addTeamMembers = async (req: Request, res: Response) => {
   }
 }
 
-export const addPolicy = async (req: Request, res: Response) => {
-
-  const manager_id = req.user?.user_id;
-
-  if (!manager_id) {
-    return ApiResponse.error(res, "Access denied.", 400);
-  }
-
-  const body = validateFields(req.body, ["policy_key", "policy_value", "description"])
-
-  if (body.error) {
-    return ApiResponse.error(res, body.error, 400)
-  }
-
-  try {
-
-    const data = body.data
-
-    const policy = await sql`
-    INSERT INTO policies (policy_key, policy_value, description) VALUES (${data.policy_key}, ${data.policy_value}, ${data.description})
-    RETURNING policy_id` ;
-
-    return ApiResponse.success(res, "Policy publised successfully .", policy[0], 200)
-
-  } catch (error) {
-    return ApiResponse.error(res, "Server error .", 500)
-  }
-
-}
-
 export const getAuditLogs = async (req: any, res: any) => {
   try {
     const { filter, from, to } = req.query;
@@ -378,42 +348,3 @@ export const getTeams = async(req: Request, res : Response) => {
   }
 
 }
-
-export const getAllPayrolls = async (req: Request, res: Response) => {
-  try {
-    const userId = req.user?.user_id;
-    const { month, year } = req.query;
-
-    if (!userId) {
-      return ApiResponse.error(res, "Unauthorized", 401);
-    }
-
-
-    const payrolls = await sql`
-      SELECT 
-        p.payroll_id,
-        p.employee_id,
-        e.first_name,
-        e.phone,
-        p.month,
-        p.year,
-        p.base_salary,
-        p.bonus,
-        p.deductions,
-        p.net_salary,
-        p.generated_at
-      FROM payroll p
-      JOIN employees e ON p.employee_id = e.employee_id
-      WHERE 
-        (${month}::int IS NULL OR p.month = ${month})
-        AND (${year}::int IS NULL OR p.year = ${year})
-      ORDER BY p.year DESC, p.month DESC
-    `;
-
-    return ApiResponse.success(res, "Payrolls fetched successfully", payrolls);
-
-  } catch (error) {
-    console.error(error);
-    return ApiResponse.error(res, "Server error", 500);
-  }
-};

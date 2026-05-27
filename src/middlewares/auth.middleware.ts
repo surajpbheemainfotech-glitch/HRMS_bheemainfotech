@@ -23,8 +23,12 @@ export const authorization = (
     }
 
     if (!token) {
-      return res.status(401).json({ message: "Unauthorized - No token" });
-    }
+  return res.status(401).json({
+    success: false,
+    message:
+      "Session expired or invalid access. Please login again and try once more.",
+  });
+}
 
     const decoded = jwt.verify(
       token,
@@ -34,6 +38,10 @@ export const authorization = (
     req.user = decoded;
     next();
   } catch (err: any) {
-    return res.status(401).json({ message: "Invalid or expired token" });
-  }
+  return res.status(401).json({
+    success: false,
+    message:
+      "Authentication failed. Your session may have expired. Please login again.",
+  });
+}
 };

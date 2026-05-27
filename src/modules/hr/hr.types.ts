@@ -25,3 +25,9 @@ export type UpdateData = {
     department?:string;
     salary?: number;
 };
+
+export interface UpdateLeaveStatusProps {
+  userId: number;
+  leaveId: number;
+  status: "approved" | "rejected";
+}

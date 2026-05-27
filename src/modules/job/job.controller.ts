@@ -63,7 +63,7 @@ export  const getPostedJobs = async (req :Request, res : Response) => {
 
   try {
 
-    const jobs = await sql`SELECT * FROM jobs  `;
+    const jobs = await sql`SELECT * FROM jobs`;
 
     return ApiResponse.success(res, "Jobs", {jobs}, 200)
     
@@ -72,36 +72,155 @@ export  const getPostedJobs = async (req :Request, res : Response) => {
   }
 }
 
-export const closeJobOpening = async (req :Request, res :Response) => {
- 
-  const Access_id = req.user?.user_id;
+export const updatePostedJob = async ( req: Request, res: Response ) => {
+  const access_id = req.user?.user_id;
+  const job_id = Number(req.params.job_id);
+
+  if (!access_id) {
+    return ApiResponse.error( res, "Access denied. Please login again.", 401 );
+  }
+
+  const body = validateFields(req.body, [
+    "title", "department", "location", "employee_type",
+    "work_mode", "experience_min", "experience_max",
+    "salary_min", "salary_max", "description", "requirements", "responsibilities", "openings",
+  ]);
+
+  if (body.error) {
+    return ApiResponse.error(res, body.error, 400);
+  }
+
+  try {
+
+    const existingJob = await sql`
+      SELECT
+        job_id,  title, department, location,
+        employment_type, work_mode, experience_min,
+        experience_max, salary_min, salary_max, description,
+        requirements, responsibilities, openings, posted_by
+      FROM jobs
+      WHERE job_id = ${job_id}
+        `;
+
+    if (existingJob.length === 0) {
+      return ApiResponse.error( res, "Job not found", 404 );
+    }
+
+    const existingData = existingJob[0];
+    const jobData = body.data;
+
+    const updatedJob = await sql`
+      UPDATE jobs SET
+        title = ${jobData.title ?? existingData.title},
+        department = ${ jobData.department ?? existingData.department },
+        location = ${ jobData.location ?? existingData.location },
+        employment_type = ${ jobData.employee_type ?? existingData.employment_type },
+        work_mode = ${ jobData.work_mode ?? existingData.work_mode },
+        experience_min = ${ jobData.experience_min ?? existingData.experience_min},
+        experience_max = ${ jobData.experience_max ?? existingData.experience_max },
+        salary_min = ${ jobData.salary_min ??  existingData.salary_min },
+        salary_max = ${ jobData.salary_max ?? existingData.salary_max },
+        description = ${ jobData.description ?? existingData.description},
+        requirements = ${  jobData.requirements ?? existingData.requirements },
+        responsibilities = ${ jobData.responsibilities ?? existingData.responsibilities },
+        openings = ${  jobData.openings ?? existingData.openings},
+        updated_at = CURRENT_TIMESTAMP
+      WHERE job_id = ${job_id}
+      RETURNING *
+      `;
+
+    return ApiResponse.success( res, "Job updated successfully", { job: updatedJob[0],} );
+
+  } catch (error) {
+    console.log(error);
+
+    return ApiResponse.error( res, "Internal server error", 500 );
+  }
+};
+
+export const deletePostedJobs = async (req : Request, res : Response) => {
+  try {
+    const Access_id = req.user?.user_id;
+    const job_id = req.params.job_id
 
   if (!Access_id) {
     return ApiResponse.error(res, "Access denied", 400)
   }
 
-  try {
-    const job_id = req.params.job_id
+  const checkJob = await sql`SELECT title FROM jobs WHERE job_id = ${job_id}`
 
-    if (!job_id) {
-    return ApiResponse.error(res, "Invalid job .", 400)
-    }
+  if(checkJob.length === 0){
+    return ApiResponse.error(res, "Job moved or not available .", 400)
+  }
 
-    const checkStatus = await sql`SELECT status FRom jobs WHERE job_id = ${job_id}`;
+  await sql`DELETE FROM jobs WHERE job_id = ${job_id}`
+  await createAuditLog(Access_id, "POST_JOB", "jobs", Number(job_id))
 
-     if(checkStatus[0].status !== "Open"){
-      return ApiResponse.success(res, "Already closed", {job_id}, 304)
-     }
-
-     await sql`UPDATE jobs SET status = 'closed' WHERE job_id = ${job_id}` ;
-
-     await createAuditLog(Access_id, "CLOSE_JOB_OPENINGS", "jobs", Number(job_id))
-    return ApiResponse.success(res, "CLosed successfully", 200)
+  return ApiResponse.success(res, "Job post deleted successfully .", 200)
   } catch (error) {
-    console.log(error)
-    return ApiResponse.error(res, "Internal server error .", 500)
+    return ApiResponse.error(res, "Internal server error", 500)
   }
 }
+
+export const toggleJobOpeningStatus = async ( req: Request, res: Response ) => {
+
+  const access_id = req.user?.user_id;
+
+  if (!access_id) {
+    return ApiResponse.error(
+      res,
+      "Access denied. Please login again.",
+      401
+    );
+  }
+
+  try {
+
+    const job_id = Number(req.params.job_id);
+
+    if (!job_id) {
+      return ApiResponse.error( res, "Invalid job ID.", 400 );
+    }
+
+    const existingJob = await sql`
+      SELECT
+        job_id, status
+      FROM jobs
+      WHERE job_id = ${job_id}
+    `;
+
+    if (existingJob.length === 0) {
+      return ApiResponse.error( res, "Job not found.", 404 );
+    }
+
+    const currentStatus = existingJob[0].status;
+    const newStatus = currentStatus?.toLowerCase() === "open" ? "closed" : "open";
+
+    const updatedJob = await sql`
+      UPDATE jobs
+      SET
+        status = ${newStatus},
+        updated_at = CURRENT_TIMESTAMP
+      WHERE job_id = ${job_id}
+      RETURNING job_id, status
+    `;
+
+    await createAuditLog( access_id,`JOB_STATUS_${newStatus.toUpperCase()}`,  "jobs", job_id);
+
+    return ApiResponse.success(
+      res,
+      `Job ${newStatus} successfully.`,
+      {
+        job: updatedJob[0],
+      }
+    );
+
+  } catch (error) {
+    console.log(error);
+
+    return ApiResponse.error( res, "Internal server error.", 500 );
+  }
+};
 
 export const getPublicJobs = async (req: Request, res: Response) => {
 
@@ -111,9 +230,9 @@ export const getPublicJobs = async (req: Request, res: Response) => {
 
       SELECT
         job_id, title, department, location, employment_type,
-        experience_min, experience_max, openings, status
+        experience_min, experience_max, openings
 
-      FROM jobs
+      FROM jobs WHERE status = 'active'
       ORDER BY created_at DESC
     `;
 

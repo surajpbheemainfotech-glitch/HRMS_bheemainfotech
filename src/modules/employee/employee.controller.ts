@@ -91,13 +91,15 @@ export const checkLeaveStatus = async (req: Request, res: Response) => {
     const employee_id = checkEmployee[0].employee_id;
 
     const leaves = await sql`
-      SELECT 
-        start_date, end_date, total_days, reason, 
-        status,  applied_at,  approved_at
-      FROM leaves
-      WHERE employee_id = ${employee_id}
-      ORDER BY applied_at DESC
-    `;
+  SELECT 
+    l.start_date, l.end_date, l.total_days, l.reason, 
+    l.status, l.applied_at, l.approved_at,
+    lt.name AS leave_type
+  FROM leaves l
+  JOIN leave_types lt ON lt.leave_type_id = l.leave_type_id
+  WHERE l.employee_id = ${employee_id}
+  ORDER BY l.applied_at DESC
+`;
 
     return ApiResponse.success(res, "Leave status fetched", {
       data: leaves
@@ -129,7 +131,7 @@ export const getLeaveSummary = async (req: Request, res: Response) => {
 
     const employee_id = employeeData[0].employee_id;
 
-    const summary = await sql`
+    const summaryData = await sql`
   SELECT 
     lt.leave_type_id,
     lt.name as leave_type,
@@ -160,8 +162,25 @@ export const getLeaveSummary = async (req: Request, res: Response) => {
     ON lt.leave_type_id = l.leave_type_id
 `;
 
+    const lopData = await sql`
+  SELECT COALESCE(SUM(lop_days), 0) as lop_days
+  FROM leaves
+  WHERE employee_id = ${employee_id}
+    AND status = 'approved'
+`;
+
+    const summary = [
+      ...summaryData,
+      {
+        leave_type_id: -1,
+        leave_type: "LOP Leave",
+        remaining_days: 0,
+        taken_days: Number(lopData[0].lop_days),
+      },
+    ];
+
     return ApiResponse.success(res, "Leave summary fetched", {
-      data: summary
+      summary
     }, 200);
 
   } catch (error) {
